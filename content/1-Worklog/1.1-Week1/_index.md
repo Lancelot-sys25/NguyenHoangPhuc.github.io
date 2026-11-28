@@ -1,57 +1,46 @@
 ---
-title: "Week 1 Worklog"
-date: 2024-01-01
+title: "Worklog Week 1"
 weight: 1
 chapter: false
-pre: " <b> 1.1. </b> "
+pre: "<b>1.1. </b>"
 ---
-{{% notice warning %}} 
-⚠️ **Note:** The following information is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
 
+## Week 1 goals
 
-### Week 1 Objectives:
+- Learn how to manage and track costs using AWS.
+- Get familiar with IAM and how to control resource access.
+- Understand the role of creating and managing permissions for users.
 
-* Connect and get acquainted with members of First Cloud AI Journey.
-* Understand basic AWS services, how to use the console & CLI.
+### Tasks to be implemented this week
 
-### Tasks to be carried out this week:
-| Day | Task                                                                                                                                                                                                   | Start Date | Completion Date | Reference Material                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- | ----------------------------------------- |
-| 2   | - Get acquainted with FCAJ members <br> - Read and take note of internship unit rules and regulations                                                                                                   | 08/11/2025 | 08/11/2025      |
-| 3   | - Learn about AWS and its types of services <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                              | 08/12/2025 | 08/12/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Create AWS Free Tier account <br> - Learn about AWS Console & AWS CLI <br> - **Practice:** <br>&emsp; + Create AWS account <br>&emsp; + Install & configure AWS CLI <br> &emsp; + How to use AWS CLI | 08/13/2025 | 08/13/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Learn basic EC2: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - SSH connection methods to EC2 <br> - Learn about Elastic IP   <br>                            | 08/14/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Practice:** <br>&emsp; + Launch an EC2 instance <br>&emsp; + Connect via SSH <br>&emsp; + Attach an EBS volume                                                                                     | 08/15/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Monday | Work | Start date | Completion date | Document source |
+|---|---|---|---|---|
+| 2 | Manage AWS costs: track usage and understand AWS Budgets. | September 14, 2026 | September 14, 2026 | [Managing Costs with AWS Budgets](https://000007.awsstudygroup.com/) |
+| 4–5 | IAM: learn about User, Group, Policy and how to manage access rights. | September 16, 2026 | September 17, 2026 | [Access Management with IAM](https://000002.awsstudygroup.com/) |
 
+### Results achieved in week 1
 
-### Week 1 Achievements:
+#### Exercise 1: Understanding cost management
 
-* Understood what AWS is and mastered the basic service groups: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+I learned the basics of AWS cost management and why I should monitor spending while creating and using resources.
 
-* Successfully created and configured an AWS Free Tier account.
+Through the class, I initially realized that when managing the system, we need to pay attention to both service configuration and operating costs.
 
-* Became familiar with the AWS Management Console and learned how to find, access, and use services via the web interface.
+#### Exercise 2: Getting acquainted with IAM
 
-* Installed and configured AWS CLI on the computer, including:
-  * Access Key
-  * Secret Key
-  * Default Region
-  * ...
+I learned how to create and manage access rights through IAM. I am familiar with controlling which resources users are allowed to access and what actions they can perform.
 
-* Used AWS CLI to perform basic operations such as:
+This knowledge is the foundation for me to continue practicing creating Users, Groups and Policies in the next sessions.
 
-  * Check account & configuration information
-  * Retrieve the list of regions
-  * View EC2 service
-  * Create and manage key pairs
-  * Check information about running services
-  * ...
+#### Difficulty encountered
 
-* Acquired the ability to connect between the web interface and CLI to manage AWS resources in parallel.
-* ...
+| Problem | Solution |
+|---|---|
+| At first, I did not clearly distinguish between IAM User, Group and Policy, so it was difficult to imagine where access rights were assigned. | I re-read the authorization diagram in the IAM document and compare the roles of each component before practicing. |
+| When looking at AWS costs, I don't know if I should check by service or by time period to find the incurred amount. | I look at the cost by each service and day of use, then compare it with the resources created while studying. |
+
+## Week 2 plan
+
+- Practice deploying EC2 Public and EC2 Private.
+- Learn VPC, subnet, route table and Security Group.
+- Practice SSH, NAT Gateway and system monitoring.

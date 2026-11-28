@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 610" role="img" aria-labelledby="title desc">
+  <title id="title">Proposed AI Exam Maker architecture on AWS</title>
+  <desc id="desc">A browser reaches CloudFront. Static pages come from a private S3 bucket. API requests reach Nginx and a .NET API on EC2, then a private PostgreSQL database. AI jobs go through SQS to a .NET worker and Amazon Bedrock. Cognito, Parameter Store, and CloudWatch support the system.</desc>
+  <defs>
+    <style>
+      .bg{fill:#0f172a}.box{fill:#1e293b;stroke:#38bdf8;stroke-width:2}.db{fill:#133a36;stroke:#34d399;stroke-width:2}.support{fill:#2a2545;stroke:#a78bfa;stroke-width:2}
+      .heading{fill:#f8fafc;font:700 26px Arial,sans-serif}.label{fill:#f8fafc;font:600 18px Arial,sans-serif;text-anchor:middle}.small{fill:#cbd5e1;font:14px Arial,sans-serif;text-anchor:middle}
+      .line{fill:none;stroke:#7dd3fc;stroke-width:3;marker-end:url(#arrow)}.dashed{fill:none;stroke:#a78bfa;stroke-width:2;stroke-dasharray:7 6;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#7dd3fc"/></marker>
+  </defs>
+  <rect class="bg" width="1200" height="610" rx="18"/>
+  <text class="heading" x="38" y="47">AI Exam Maker — proposed AWS architecture</text>
+  <rect class="box" x="38" y="100" width="165" height="90" rx="12"/><text class="label" x="120" y="139">Browser</text><text class="small" x="120" y="166">Teacher / Head / Admin</text>
+  <rect class="box" x="267" y="100" width="190" height="90" rx="12"/><text class="label" x="362" y="139">CloudFront</text><text class="small" x="362" y="166">HTTPS entry</text>
+  <rect class="box" x="530" y="75" width="225" height="90" rx="12"/><text class="label" x="642" y="113">Amazon S3</text><text class="small" x="642" y="140">Private static frontend</text>
+  <rect class="box" x="530" y="225" width="225" height="105" rx="12"/><text class="label" x="642" y="262">EC2: Nginx + API</text><text class="small" x="642" y="291">/api/*, .NET 10</text>
+  <rect class="db" x="905" y="225" width="240" height="105" rx="12"/><text class="label" x="1025" y="262">Amazon RDS</text><text class="small" x="1025" y="291">PostgreSQL, private subnet</text>
+  <rect class="box" x="530" y="395" width="225" height="90" rx="12"/><text class="label" x="642" y="433">Amazon SQS</text><text class="small" x="642" y="460">Job queue + DLQ</text>
+  <rect class="box" x="905" y="395" width="240" height="90" rx="12"/><text class="label" x="1025" y="433">.NET Worker</text><text class="small" x="1025" y="460">Runs on EC2</text>
+  <rect class="support" x="38" y="270" width="200" height="75" rx="12"/><text class="label" x="138" y="301">Amazon Cognito</text><text class="small" x="138" y="325">Sign-in</text>
+  <rect class="support" x="38" y="415" width="200" height="75" rx="12"/><text class="label" x="138" y="445">Parameter Store</text><text class="small" x="138" y="469">Sensitive configuration</text>
+  <rect class="support" x="38" y="520" width="200" height="60" rx="12"/><text class="label" x="138" y="557">CloudWatch</text>
+  <rect class="support" x="905" y="520" width="240" height="60" rx="12"/><text class="label" x="1025" y="557">Amazon Bedrock</text>
+  <path class="line" d="M203 145H260"/><path class="line" d="M457 130H523"/><path class="line" d="M457 160H495V277H523"/>
+  <path class="line" d="M755 277H898"/><path class="line" d="M642 330V388"/><path class="line" d="M755 440H898"/><path class="line" d="M1025 395V337"/><path class="line" d="M1025 485V513"/>
+  <path class="dashed" d="M120 190V263"/><path class="dashed" d="M238 452H420V295H523"/><path class="dashed" d="M238 550H420V470H523"/>
+  <text class="small" x="600" y="577">Design guide only — no deployment is claimed</text>
+</svg>

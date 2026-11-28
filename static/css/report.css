@@ -1,0 +1,42 @@
+﻿/* AWS Workshop / Learn layout, matching the reference report. */
+#body-inner { overflow-wrap: break-word; }
+#body-inner table { width: 100%; }
+#body-inner th, #body-inner td { padding: 11px 15px; vertical-align: top; }
+#body-inner th { background: #f3f5f7; }
+#body-inner .profile-table td:first-child { width: 28%; font-weight: 600; }
+#body-inner .profile-table td:last-child { color: #596573; }
+#body-inner img.student-profile-photo { display: block; width: 340px; max-width: 100%; height: auto; margin: 28px auto; border-radius: 12px; }
+body[data-url="/en/2-proposal/"] #body-inner > h1:first-child { display: none; }
+body[data-url="/en/2-proposal/"] #body-inner h1#proposal { font-size: 2.5rem; font-weight: 400; margin: 0 0 1rem; }
+body[data-url="/en/2-proposal/"] #body-inner h1#proposal a { color: #4f87cf; text-decoration: none; }
+body[data-url="/en/2-proposal/"] #body-inner h1#proposal a::after { content: "\f0c1"; font-family: "Font Awesome 5 Free"; font-weight: 900; font-size: .5em; margin-left: .5em; vertical-align: middle; }
+body[data-url^="/en/4-eventparticipated/4."] #body-inner > h1:first-child { display: none; }
+body[data-url^="/en/4-eventparticipated/4."] #body-inner h1[id^="event-"] { font-size: 3.5rem; font-weight: 400; margin: 0 0 1rem; }
+body[data-url^="/en/4-eventparticipated/4."] #body-inner h1[id^="event-"] a { color: #4f87cf; text-decoration: none; }
+body[data-url^="/en/4-eventparticipated/4."] #body-inner h1[id^="event-"] a::after { content: "\f0c1"; font-family: "Font Awesome 5 Free"; font-weight: 900; font-size: .45em; margin-left: .5em; vertical-align: middle; }
+body[data-url="/en/4-eventparticipated/"] #body-inner > h1:first-child { color: #8192ac; font-size: 3.1rem; font-weight: 400; text-align: center; text-transform: uppercase; margin-bottom: 2.5rem; }
+body[data-url="/en/4-eventparticipated/"] #body-inner > h2 { font-size: 2.6rem; font-weight: 500; margin: 2.5rem 0 1rem; }
+body[data-url="/en/4-eventparticipated/"] #body-inner > h2 a { color: #4f87cf; text-decoration: none; }
+body[data-url="/en/4-eventparticipated/"] #body-inner > h2 a::after { content: "\f0c1"; font-family: "Font Awesome 5 Free"; font-weight: 900; font-size: .55em; margin-left: .4em; vertical-align: middle; }
+body[data-url="/en/4-eventparticipated/"] #body-inner > p strong { font-weight: 700; }
+body[data-url="/en/3-blogsposted/3.1-blog1/"] #body-inner > h1:first-child { display: none; }
+body[data-url="/en/3-blogsposted/3.1-blog1/"] #body-inner p > img { display: block; width: auto; max-width: 100%; max-height: 520px; margin: 22px auto; border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, .12); }
+body[data-url="/en/3-blogsposted/3.1-blog1/"] #body-inner p:has(> img) + p { color: #596573; font-size: .92rem; text-align: center; }
+body[data-url="/en/7-feedback/"] #body-inner h3#personal-feelings-after-the-internship { color: #000 !important; font-size: 1.5rem; font-weight: 700; }
+.draft-note { color: #667587; font-size: .92em; }
+.event-photo-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; margin: 56px 0 32px; }
+.event-photo-gallery figure { min-width: 0; margin: 0; text-align: center; }
+.event-photo-gallery img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, .16); }
+.event-photo-gallery figcaption { margin-top: 46px; color: #596573; font-size: .95rem; line-height: 1.5; }
+#sidebar .searchbox input:focus-visible { outline: 2px solid #ff9900; }
+a:focus-visible { outline: 2px solid #4881cd; outline-offset: 3px; }
+@media (max-width: 768px) {
+ .event-photo-gallery { grid-template-columns: 1fr; gap: 36px; max-width: 480px; margin: 32px auto; }
+ .event-photo-gallery figcaption { margin-top: 14px; }
+ #body-inner table { display: block; overflow-x: auto; }
+ #body-inner th, #body-inner td { min-width: 100px; padding: 8px 10px; }
+ #body-inner h1 { font-size: 2rem; }
+ body[data-url^="/en/4-eventparticipated/4."] #body-inner h1[id^="event-"] { font-size: 2.5rem; }
+ body[data-url="/en/4-eventparticipated/"] #body-inner > h1:first-child { font-size: 2.2rem; }
+ body[data-url="/en/4-eventparticipated/"] #body-inner > h2 { font-size: 2.2rem; }
+}

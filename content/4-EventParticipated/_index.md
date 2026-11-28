@@ -1,44 +1,39 @@
 ---
-title: "Events Participated"
-date: 2024-01-01
+title: "Events attended"
 weight: 4
 chapter: false
-pre: " <b> 4. </b> "
----
-
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy it verbatim** for your report, including this warning.
-{{% /notice %}}
-
-> In this section, you should list and describe in detail the events you have participated in during your internship or work experience.  
-> 
-> Each event should be presented in the format Event 1, Event 2, Event 3…, along with the following details:
-> * Event name
-> * Date and time
-> * Location (if applicable)
-> * Your role in the event (attendee, event support, speaker, etc.)
-> * A brief description of the event’s content and main activities
-> * Outcomes or value gained (lessons learned, new skills, contribution to the team/project)
-> * This listing helps demonstrate your actual participation as well as the soft skills and experience you have gained from each event.
-
-During my internship, I participated in two events. Each one was a memorable experience that provided new, interesting, and useful knowledge, along with gifts and wonderful moments.
-
-### [Event 1](4.1-Event1/)  
-&emsp;**Event Name:** GenAI-powered App-DB Modernization workshop  
-
-&emsp;**Date & Time:** 09:00, August 13, 2025  
-
-&emsp;**Location:** 26th Floor, Bitexco Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City  
-
-&emsp;**Role:** Attendee  
+pre: "<b>4. </b>"
 
 ---
 
-### [Event 2](4.2-Event2/)  
-&emsp;**Event Name:** GenAI-powered App-DB Modernization workshop  
+I attended three AWS community events during the internship. Each one gave me a chance to learn from speakers, meet other builders, and reflect on what I could apply in my own work.
 
-&emsp;**Date & Time:** 09:00, August 13, 2025  
+## [Event 1](4.1-event1/)
 
-&emsp;**Location:** 26th Floor, Bitexco Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City  
+**Event name:** Buildrathon Kickoff.
 
-&emsp;**Role:** Attendee  
+**Time:** 9:00 – 12:00 September 26, 2026.
+
+**Location:** 26th Floor, Bitexco Building, No. 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City.
+
+**Role in the event:** Attendee.
+
+## [Event 2](4.2-event2/)
+
+**Event name:** AWS Cloud & AI Day 2026 – HCMC Watch Party.
+
+**Time:** 8:00 – 17:00 September 29, 2026.
+
+**Location:** 26th Floor, Bitexco Building, No. 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City.
+
+**Role in the event:** Attendee.
+
+## [Event 3](4.3-event3/)
+
+**Event name:** Fireside Chat with Dr. Werner Vogels: The Renaissance Developer & Building at Scale.
+
+**Time:** 9:00 – 10:30 October 2, 2026.
+
+**Location:** 26th Floor, Bitexco Building, No. 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City.
+
+**Role in the event:** Attendee.

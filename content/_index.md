@@ -1,44 +1,34 @@
 ---
-title: "Internship Report"
-date: 2024-01-01
+title: "AWS Internship Report"
 weight: 1
 chapter: false
+pre: ""
+
 ---
 
-    
-# Internship Report
+## Student information
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
+<table class="profile-table">
+<thead><tr><th>Information</th><th>Details</th></tr></thead>
+<tbody>
+<tr><td>Full name</td><td>Nguyễn Hoàng Phúc</td></tr>
+<tr><td>Phone number</td><td>0931545130</td></tr>
+<tr><td>Email</td><td><a href="mailto:nphuc4748@gmail.com">nphuc4748@gmail.com</a></td></tr>
+<tr><td>School</td><td>FPT University</td></tr>
+<tr><td>Major</td><td>Software Engineering</td></tr>
+<tr><td>Internship Company</td><td>Amazon Web Services Viet Nam Company Limited</td></tr>
+<tr><td>Internship Position</td><td>Workforce Bootcamp - First Cloud AI Journey</td></tr>
+<tr><td>Internship period</td><td>September 14 – December 14, 2026</td></tr>
+</tbody></table>
 
-### Student Information:
-&emsp; **Full Name:** Nguyen Van A
+<img class="student-profile-photo" src="/images/student-profile.jpg" alt="Nguyễn Hoàng Phúc at AWS" width="2000" height="2560" style="width: 500px; max-width: 100%; height: auto;">
 
-&emsp; **Phone Number:** 0989888999 
+## Report content
 
-&emsp; **Email:** Anguyenvan@gmail.com
-
-&emsp; **University:** Ho Chi Minh City University of Technology and Education
-
-&emsp; **Major:** Information Technology
-
-&emsp; **Class:** AWS082025
-
-&emsp; **Internship Company:** Amazon Web Services Viet Nam Company Limited
-
-&emsp; **Internship Position:** Workforce Bootcamp - First Cloud AI Journey
-
-&emsp; **Internship Duration:** From 12/08/2025 to 12/11/2025
-
-![Your profile picture](/images/avatar.png)
-
-### Report Content
-
-1.  [Worklog](1-Worklog/)
-2.  [Proposal](2-Proposal/)
-3.  [BlogsPosted](3-BlogsPosted/)
-4.  [Events Participated](4-EventParticipated/)
-5.  [Workshop](5-Workshop/)
-6.  [Self-evaluation](6-Self-evaluation/)
-7.  [Sharing and Feedback](7-Feedback/)
+1. [Worklog](1-worklog/)
+2. [Proposal](2-proposal/)
+3. [Blogs Posted](3-blogsposted/)
+4. [Events Attended](4-eventparticipated/)
+5. [Workshop](5-workshop/)
+6. [Self Evaluation](6-self-evaluation/)
+7. [Feedback](7-feedback/)

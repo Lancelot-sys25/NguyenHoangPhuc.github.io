@@ -1,22 +1,31 @@
 ---
 title: "Blogs Posted"
-date: 2024-01-01
 weight: 3
 chapter: false
-pre: " <b> 3. </b> "
+pre: "<b>3. </b>"
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
+This section brings together the technical articles and project updates I shared during my internship, including an analysis of an AWS announcement and work from our First Cloud Journey team project.
 
-This section will list and introduce the blogs you have posted to [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj). For example:
+---
 
-###  [Blog 1 - SESSION POLICIES IN AMAZON EKS POD IDENTITY](3.1-Blog1/)
-This blog introduces the newly added session policies feature in Amazon EKS Pod Identity, which allows you to narrow IAM permissions flexibly and precisely for each pod without needing to create multiple separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
+### [3.1. AWS Continuum: From Vulnerability Findings to Proposed Fixes](3.1-blog1/)
 
-###  [Blog 2 - ...](3.2-Blog2/)
-This blog introduces the newly added session policies feature in Amazon EKS Pod Identity, which allows you to narrow IAM permissions flexibly and precisely for each pod without needing to create multiple separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
+- **Original source:** [AWS News Blog, October 22, 2026](https://aws.amazon.com/blogs/aws/aws-continuum-for-code-vulnerabilities-is-now-generally-available/).
+- **Author of the original article:** Esra Kayabali, Principal Solutions Architect at AWS.
+- **Community post:** [AWS Study Group on Facebook](https://www.facebook.com/groups/awsstudygroupfcj/posts/2319591015472524/).
+- **Summary:** This article explains how AWS Continuum combines source code with AWS infrastructure context to prioritize code vulnerabilities. It provides evidence about exploitability, proposes fixes, and delivers pull requests for engineers to review before merging. I also distinguish findings proven through static analysis from exploits reproduced in an isolated sandbox.
 
-###  [Blog 3 - ...](3.3-Blog3/)
-This blog introduces the newly added session policies feature in Amazon EKS Pod Identity, which allows you to narrow IAM permissions flexibly and precisely for each pod without needing to create multiple separate IAM roles. This is an important step forward that helps apply the principle of least privilege more effectively in large-scale Kubernetes environments.
+---
+
+### [3.2. Introducing AI Exam Maker](3.2-blog2/)
+
+- **Topic:** AI-assisted question generation and exam management for Vietnamese high school teachers.
+- **Summary:** An introduction to the proposed AWS architecture, human review workflow, exam version snapshots, background AI jobs, access control, and cost limits. The article distinguishes planned features from completed implementation.
+
+---
+
+### [3.3. AI Exam Bank: A Smart Question Bank by AWS Hello World](3.3-blog3/)
+
+- **Topic:** The idea and development plan for [AI Exam Bank](https://github.com/Hungle2910/ai-exam-bank), our team project in the AWS FCAJ 2026 Internship program.
+- **Summary:** The team is building a system to manage questions, assemble exams from a blueprint, and use AI to assist with drafting. The article describes the planned review workflow, version history, and background job tracking. The project is still in its foundational development stage.

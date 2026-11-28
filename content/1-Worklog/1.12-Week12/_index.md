@@ -1,57 +1,70 @@
 ---
-title: "Week 12 Worklog"
-date: 2024-01-01
-weight: 2
+title: "Worklog Week 12"
+weight: 12
 chapter: false
-pre: " <b> 1.12. </b> "
+pre: "<b>1.12. </b>"
 ---
-{{% notice warning %}} 
-⚠️ **Note:** The following information is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
+
+**Planned period:** November 30, 2026 – December 6, 2026
+
+**Focus:** Complete the CloudWatch monitoring exercise and apply its lessons to the proposed AI Exam Maker architecture.
 
 
-### Week 12 Objectives:
+## Week 12 goals
 
-* Connect and get acquainted with members of First Cloud AI Journey.
-* Understand basic AWS services, how to use the console & CLI.
+- Compare error events in CloudWatch Logs with the metric produced by `PythonAppErrors` over the same time window.
+- Test the alarm path from metric filter to CloudWatch alarm and confirmed SNS email subscription.
+- Save and reload the CloudWatch dashboard to check that widgets retain their configuration.
+- Draft a monitoring checklist for AI Exam Maker's EC2 host, API, worker, SQS jobs, and RDS database.
 
-### Tasks to be carried out this week:
-| Day | Task                                                                                                                                                                                                   | Start Date | Completion Date | Reference Material                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- | ----------------------------------------- |
-| 2   | - Get acquainted with FCAJ members <br> - Read and take note of internship unit rules and regulations                                                                                                   | 08/11/2025 | 08/11/2025      |
-| 3   | - Learn about AWS and its types of services <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                              | 08/12/2025 | 08/12/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Create AWS Free Tier account <br> - Learn about AWS Console & AWS CLI <br> - **Practice:** <br>&emsp; + Create AWS account <br>&emsp; + Install & configure AWS CLI <br> &emsp; + How to use AWS CLI | 08/13/2025 | 08/13/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Learn basic EC2: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - SSH connection methods to EC2 <br> - Learn about Elastic IP   <br>                            | 08/14/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Practice:** <br>&emsp; + Launch an EC2 instance <br>&emsp; + Connect via SSH <br>&emsp; + Attach an EBS volume                                                                                     | 08/15/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
+### Tasks for the week
 
+| Day | Planned work | Target date | Expected evidence | Reference |
+|---|---|---|---|---|
+| Monday | Review the Week 11 log group, `PythonAppErrors` filter, and existing dashboard. | November 30, 2026 | Names of the log group, filter, metric, and alarm recorded together. | [Week 11 worklog](/en/1-worklog/1.11-week11/) |
+| Tuesday | Generate controlled `ERROR` messages and compare Logs Insights counts with metric data for the same period. | December 1, 2026 | Query results and a metric graph with matching time range and statistic. | [CloudWatch metric filters](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html) |
+| Wednesday | Check alarm threshold and evaluation period, then confirm whether the alarm changes state and SNS email arrives. | December 2, 2026 | Alarm state history and received notification, if the test succeeds. | [CloudWatch alarm actions](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html) |
+| Thursday | Save and reload the dashboard; check widget source metrics, periods, statistics, and labels. | December 3, 2026 | Saved dashboard view after reload. | [CloudWatch dashboards](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Dashboards.html) |
+| Friday | Map the monitoring lessons to AI Exam Maker and summarize open deployment questions. | December 4, 2026 | A short checklist for EC2, API, worker, SQS, RDS, and cost alerts. | [AI Exam Maker proposal](/en/2-proposal/) |
 
-### Week 12 Achievements:
+## Planned investigation
 
-* Understood what AWS is and mastered the basic service groups: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+### 1. Verify the log-to-metric path
 
-* Successfully created and configured an AWS Free Tier account.
+Start with the `/ec2/linux/var/log/messages` log group used in Week 11. Run a Logs Insights query for the test marker and `ERROR` messages, using a fixed time window. Open the metric produced by `PythonAppErrors` with the same time range. Record the metric's namespace, name, dimensions, statistic, and period before comparing values. A metric filter may count matching events in a way that differs from a query using a broader or narrower pattern, so any mismatch needs to be investigated rather than rounded away.
 
-* Became familiar with the AWS Management Console and learned how to find, access, and use services via the web interface.
+```text
+fields @timestamp, @message, @logStream
+| filter @message like /AWS-Workshop-Test/ and @message like /ERROR/
+| sort @timestamp desc
+| limit 50
+```
 
-* Installed and configured AWS CLI on the computer, including:
-  * Access Key
-  * Secret Key
-  * Default Region
-  * ...
+### 2. Test the alarm and notification path
 
-* Used AWS CLI to perform basic operations such as:
+Inspect `PythonApplicationErrorAlarm1` before generating test events. Note its threshold, statistic, period, evaluation periods, and SNS action. Generate enough controlled errors to cross the configured threshold, then wait for the metric to appear and check the alarm state history. Confirm receipt of the SNS email separately. A confirmed subscription only proves the recipient opted in; it does not prove that this alarm has fired or that the email was delivered.
 
-  * Check account & configuration information
-  * Retrieve the list of regions
-  * View EC2 service
-  * Create and manage key pairs
-  * Check information about running services
-  * ...
+If the alarm stays in `OK` or `INSUFFICIENT_DATA`, check the log stream, metric filter pattern, metric dimensions, time window, and alarm settings in that order. Capture the actual outcome, including a failed test, in the final worklog.
 
-* Acquired the ability to connect between the web interface and CLI to manage AWS resources in parallel.
-* ...
+### 3. Preserve and review the dashboard
+
+Save the dashboard after editing widgets, reload the page, and confirm that the `CommandsDeliveryTimedOut`, `CommandsFailed`, `CommandsSucceeded`, and application error alarm widgets remain visible. Check each widget's metric, unit, statistic, and period. The dashboard is useful for a quick overview, while Logs Insights and alarm history provide the detail needed to explain an unexpected value.
+
+### 4. Apply the lesson to AI Exam Maker
+
+The proposed application runs Nginx, a .NET API, and a .NET Worker on one EC2 instance. A basic operational checklist should cover host health and disk space, API error rate and latency, worker failures, SQS queue age and dead-letter messages, and RDS availability and connections. CloudWatch alarms can route important events to SNS. AWS Budgets provides spending alerts, while application quotas and token limits control AI requests. This checklist is a design exercise; it does not claim that AI Exam Maker's AWS resources or alarms are already deployed.
+
+## Expected results and review points
+
+By the end of the exercise, the worklog should contain the exact log query and time range, a comparison with the metric data, the observed alarm state transition or its failure reason, SNS delivery evidence if available, and a saved dashboard view. The AI Exam Maker checklist should identify which signals can be measured with the planned architecture and which require application instrumentation.
+
+## Anticipated difficulties
+
+| Risk | Planned response |
+|---|---|
+| Logs Insights and metrics show different counts. | Align time range, filter pattern, metric dimensions, statistic, and period; allow for ingestion delay. |
+| Alarm does not enter `ALARM`. | Check whether enough matching events were published in the evaluation window and inspect alarm state history. |
+| SNS email does not arrive. | Verify the subscription is confirmed, the alarm has an SNS action, and the alarm actually changed state. |
+| Dashboard changes disappear after reload. | Save the dashboard explicitly and repeat the reload check. |
+| Proposed application metrics are not available yet. | Keep them in the deployment checklist until the API and worker emit those metrics. |
+

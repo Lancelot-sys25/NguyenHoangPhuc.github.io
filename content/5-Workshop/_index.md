@@ -1,31 +1,27 @@
 ---
 title: "Workshop"
-date: 2024-01-01
 weight: 5
 chapter: false
-pre: " <b> 5. </b> "
+pre: "<b>5. </b>"
+aliases: ["/vi/5-workshop/"]
+
 ---
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
 
-# Secure Hybrid Access to S3 using VPC Endpoints
+This workshop documents the **proposed AI Exam Maker deployment on AWS**, based on the team's [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/context.md) and [task plan](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/tasks.md). It follows the path from a teacher's browser to question generation, human review, exam publication, monitoring, and cleanup.
 
-#### Overview
+**Project status:** At the repository revision reviewed here, `frontend/`, `backend/`, and `infra/` contain no application or infrastructure implementation. The pages below are a design and verification guide. They do not claim that an AWS environment, CI/CD pipeline, or end-to-end demo is already running.
 
-**AWS PrivateLink** provides private connectivity to AWS services from VPCs and your on-premises networks, without exposing your traffic to the Public Internet.
+The planned MVP covers one-answer multiple-choice questions, an approved question bank, exam versions and snapshots, role-based review, and separate student and answer-key exports. Document upload and RAG, automatic exam-blueprint generation, multiple shuffled versions, and DOCX export are later work. The system does not run online exams or grade student submissions.
 
-In this lab, you will learn how to create, configure, and test VPC endpoints that enable your workloads to reach AWS services without traversing the Public Internet.
+## Workshop sections
 
-You will create two types of endpoints to access Amazon S3: a Gateway VPC endpoint, and an Interface VPC endpoint. These two types of VPC endpoints offer different benefits depending on if you are accessing Amazon S3 from the cloud or your on-premises location
-+ **Gateway** - Create a gateway endpoint to send traffic to Amazon S3 or DynamoDB using private IP addresses.You route traffic from your VPC to the gateway endpoint using route tables.
-+ **Interface** - Create an interface endpoint to send traffic to endpoint services that use a Network Load Balancer to distribute traffic. Traffic destined for the endpoint service is resolved using DNS.
-
-#### Content
-
-1. [Workshop overview](5.1-Workshop-overview)
-2. [Prerequiste](5.2-Prerequiste/)
-3. [Access S3 from VPC](5.3-S3-vpc/)
-4. [Access S3 from On-premises](5.4-S3-onprem/)
-5. [VPC Endpoint Policies (Bonus)](5.5-Policy/)
-6. [Clean up](5.6-Cleanup/)
+1. [Workshop overview](5.1-section/)
+2. [Prerequisites](5.2-section/)
+3. [Architecture](5.3-section/)
+4. [Implementation steps](5.4-section/)
+5. [Compute](5.5-section/)
+6. [Asynchronous processing](5.6-section/)
+7. [CDN and Security](5.7-section/)
+8. [CI/CD](5.8-section/)
+9. [Testing and operations](5.9-section/)
+10. [Resource cleanup](5.10-section/)

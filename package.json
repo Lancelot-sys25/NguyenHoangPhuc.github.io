@@ -1,0 +1,8 @@
+{
+  "name": "aws-learning-journey",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/hugo.mjs server --bind 127.0.0.1 --port 1315 --baseURL http://localhost:1315/ --disableFastRender",
+    "build": "node scripts/hugo.mjs --minify"
+  }
+}

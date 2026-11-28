@@ -1,57 +1,62 @@
 ---
-title: "Week 2 Worklog"
-date: 2024-01-01
-weight: 1
+title: "Worklog Week 2"
+weight: 2
 chapter: false
-pre: " <b> 1.2. </b> "
+pre: "<b>1.2. </b>"
 ---
-{{% notice warning %}} 
-⚠️ **Note:** The following information is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
 
+## Week 2 goals
 
-### Week 2 Objectives:
+- Practice building a network system with EC2 Public and EC2 Private.
+- Configure NAT Gateway and test connection from private server.
+- Get familiar with EC2 Instance Connect Endpoint and Systems Manager.
+- Set up monitoring and start Site-to-Site VPN configuration.
 
-* Connect and get acquainted with members of First Cloud AI Journey.
-* Understand basic AWS services, how to use the console & CLI.
+### Tasks to be implemented this week
 
-### Tasks to be carried out this week:
-| Day | Task                                                                                                                                                                                                   | Start Date | Completion Date | Reference Material                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- | ----------------------------------------- |
-| 2   | - Get acquainted with FCAJ members <br> - Read and take note of internship unit rules and regulations                                                                                                   | 08/11/2025 | 08/11/2025      |
-| 3   | - Learn about AWS and its types of services <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                              | 08/12/2025 | 08/12/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Create AWS Free Tier account <br> - Learn about AWS Console & AWS CLI <br> - **Practice:** <br>&emsp; + Create AWS account <br>&emsp; + Install & configure AWS CLI <br> &emsp; + How to use AWS CLI | 08/13/2025 | 08/13/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Learn basic EC2: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - SSH connection methods to EC2 <br> - Learn about Elastic IP   <br>                            | 08/14/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Practice:** <br>&emsp; + Launch an EC2 instance <br>&emsp; + Connect via SSH <br>&emsp; + Attach an EBS volume                                                                                     | 08/15/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
+| Monday | Work | Start date | Completion date | Document source |
+|---|---|---|---|---|
+| 2 | Deploy EC2 Public and Private; test access via SSH, Visual Studio Code and Session Manager. | September 21, 2026 | September 21, 2026 | [Amazon VPC](https://000003.awsstudygroup.com/), [Session Manager](https://000058.awsstudygroup.com/) |
+| 3 | Configure NAT Gateway and route table for private server. | September 22, 2026 | September 22, 2026 | [Networking Essentials with Amazon VPC](https://000003.awsstudygroup.com/) |
+| 4 | Monitoring with CloudWatch: alerts, SNS, metric filter and Dashboard. | September 23, 2026 | September 23, 2026 | [Monitoring with Amazon CloudWatch](https://000008.awsstudygroup.com/) |
+| 5 | Prepare Site-to-Site VPN connections with necessary gateways. | September 24, 2026 | September 24, 2026 | [Networking Essentials with Amazon VPC](https://000003.awsstudygroup.com/) |
 
+### Results achieved in week 2
 
-### Week 2 Achievements:
+#### Lab 1: Deploying and accessing EC2
 
-* Understood what AWS is and mastered the basic service groups: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+I created EC2 Public and EC2 Private, using SSH and Visual Studio Code to connect to the server. During the practice, I learned how to adjust access permissions to the `.pem` key file and test the SSH service when encountering connection problems.
 
-* Successfully created and configured an AWS Free Tier account.
+I also practice using EC2 Instance Connect Endpoint to access EC2 Private without directly using the public IP address. In addition, I became familiar with AWS Systems Manager and learned about server management capabilities through Session Manager.
 
-* Became familiar with the AWS Management Console and learned how to find, access, and use services via the web interface.
+#### Exercise 2: Configuring NAT Gateway
 
-* Installed and configured AWS CLI on the computer, including:
-  * Access Key
-  * Secret Key
-  * Default Region
-  * ...
+I have created a NAT Gateway and configured the routing table for EC2 Private to connect to the Internet. After configuration, I tested the connection with the command `ping 8.8.8.8` and noted that there was no packet loss.
 
-* Used AWS CLI to perform basic operations such as:
+Through this article, I better understand the relationship between subnet, route table and NAT Gateway when deploying servers in Private Subnet.
 
-  * Check account & configuration information
-  * Retrieve the list of regions
-  * View EC2 service
-  * Create and manage key pairs
-  * Check information about running services
-  * ...
+#### Lab 3: Monitoring AWS resources
 
-* Acquired the ability to connect between the web interface and CLI to manage AWS resources in parallel.
-* ...
+I have created an alert for NAT Gateway and configured SNS to receive email notifications. I created a metric filter from VPC Flow Logs and built a CloudWatch Dashboard to monitor `PacketsDropCount` and `CPUUtilization`.
+
+The lab introduced me to logs, metrics, and alerts as ways to monitor a running system.
+
+#### Exercise 4: Preparing Site-to-Site VPN
+
+I created EC2 as Customer Gateway, configured Security Group for SSH, ICMP and IPsec, and turned off Source/Destination Check.
+
+Next, I create Virtual Private Gateway, Customer Gateway and VPN Connection on AWS, then enable Route Propagation for the Public and Private routing tables. The new VPN section completes the preparation step; The next job is to install and configure Libreswan to set up VPN tunnels.
+
+#### Difficulty encountered
+
+| Problem | Workaround or next step |
+|---|---|
+| `.pem` key file access permission error when connecting to SSH. | Check and adjust lock file permissions; check the SSH service. |
+| VPN configuration is unfinished. | Continue installing and configuring Libreswan to set up the tunnel. |
+
+## Week 3 plan
+
+- AMI and EBS Snapshot Management Practice.
+- Prepare application environment on Linux and Windows Server.
+- Node.js implementation connecting MariaDB and testing IAM permissions.
+- Continue unfinished VPN configuration.

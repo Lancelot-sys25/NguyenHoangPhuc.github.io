@@ -1,47 +1,44 @@
 ---
-title: "Sharing and Feedback"
-date: 2024-01-01
+title: "Feedback and suggestions"
 weight: 7
 chapter: false
-pre: " <b> 7. </b> "
+pre: "<b>7. </b>"
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
+## Reflections on the First Cloud AI Journey bootcamp
 
-> Here, you can freely share your personal opinions about your experience participating in the First Cloud AI Journey program. This will help the FCAJ team improve any shortcomings based on the following aspects:
+### Learning environment
 
-### Overall Evaluation
+The First Cloud AI Journey (FCAJ) bootcamp gave me an open, practical place to learn. Its exercises, teamwork, and project activities felt closer to real engineering work than classroom study. I appreciated how readily other participants, mentors, and teaching assistants shared what they knew. When I ran into an unfamiliar error, I could discuss it with others, understand the cause, and try a solution myself.
 
-**1. Working Environment**  
-The working environment is very friendly and open. FCAJ members are always willing to help whenever I encounter difficulties, even outside working hours. The workspace is tidy and comfortable, helping me focus better. However, I think it would be nice to have more social gatherings or team bonding activities to strengthen relationships.
+The program also encouraged me to take responsibility for my own progress. I became more comfortable reading documentation, researching a problem, and testing an idea before asking for help.
 
-**2. Support from Mentor / Team Admin**  
-The mentor provides very detailed guidance, explains clearly when I don’t understand, and always encourages me to ask questions. The admin team supports administrative tasks, provides necessary documents, and creates favorable conditions for me to work effectively. I especially appreciate that the mentor allows me to try and solve problems myself instead of just giving the answer.
+### Support from mentors and the organizing team
 
-**3. Relevance of Work to Academic Major**  
-The tasks I was assigned align well with the knowledge I learned at university, while also introducing me to new areas I had never encountered before. This allowed me to both strengthen my foundational knowledge and gain practical skills.
+Mentors helped me understand both AWS services and the reasoning behind architectural choices. Their guidance went beyond fixing the immediate error: they showed me how to break down a problem, compare options, and check the result. Their stories about cloud engineering work also gave me a clearer view of the skills I need to develop.
 
-**4. Learning & Skill Development Opportunities**  
-During the internship, I learned many new skills such as using project management tools, teamwork skills, and professional communication in a corporate environment. The mentor also shared valuable real-world experiences that helped me better plan my career path.
+The organizing team shared schedules, learning materials, and activity updates clearly enough for me to plan my time. I valued the effort they put into keeping the bootcamp organized and accessible.
 
-**5. Company Culture & Team Spirit**  
-The company culture is very positive: everyone respects each other, works seriously but still keeps things enjoyable. When there are urgent projects, everyone works together and supports one another regardless of their position. This made me feel like a real part of the team, even as an intern.
+### Connection to my studies
 
-**6. Internship Policies / Benefits**  
-The company provides an internship allowance and offers flexible working hours when needed. In addition, having the opportunity to join internal training sessions is a big plus.
+The bootcamp connected well with my Information Technology studies. Courses in programming, databases, networking, and systems gave me a foundation; AWS labs showed me how those topics come together in practice. I worked with services including EC2, S3, IAM, VPC, RDS, Lambda, API Gateway, CloudFront, and CloudWatch.
 
----
+I also learned about the AWS Well-Architected Framework, multi-tier architectures, CI/CD, scalability, and security. These topics expanded my view beyond individual services and helped me think about how to design a system as a whole.
 
-### Additional Questions
-- What did you find **most satisfying** during your internship?  
-- What do you think the company **should improve** for future interns?  
-- If recommending to a friend, would you **suggest they intern here**? Why or why not?  
+### Skills and teamwork
 
----
+Hands-on labs and group work helped me practice communication, task planning, and troubleshooting. When a deployment failed, I learned to inspect the relevant component, read logs, consult documentation, and test a focused change. Working with teammates also taught me to share progress early and speak up when I was blocked.
 
-### Suggestions & Expectations
-- Do you have any suggestions to improve the internship experience?  
-- Would you like to continue this program in the future?  
-- Any other comments (free sharing):
+Reading technical documentation in English and explaining architecture to others have become easier for me. I still have room to improve, but the regular practice made these tasks less intimidating.
+
+### Suggestions for the program
+
+I would welcome more exercises that simulate larger systems, where participants must make tradeoffs across cost, security, reliability, and operations. More conversations with working cloud, DevOps, and solutions architecture professionals would also help students connect the labs to day-to-day engineering work.
+
+### Personal feelings after the internship
+
+FCAJ gave me a practical introduction to cloud computing and a better way to approach technical problems. I now pay more attention to why a system is designed in a certain way, how it will be secured and monitored, and whether the result can be verified. I also became more proactive about studying documentation and investigating errors before asking for support.
+
+I would recommend the program to students interested in AWS, cloud computing, DevOps, or AI who want to learn through hands-on work and collaboration. I hope to continue studying AWS solution architecture, DevOps, and AI on the cloud, and to join future FCAJ activities when I can.
+
+Thank you to the mentors, teaching assistants, organizing team, and fellow participants who supported me throughout the bootcamp. The knowledge and experience I gained here have made me more confident about continuing toward a career in cloud engineering.
