@@ -22,6 +22,8 @@ body[data-url="/en/4-eventparticipated/"] #body-inner > p strong { font-weight: 
 body[data-url="/en/3-blogsposted/3.1-blog1/"] #body-inner > h1:first-child { display: none; }
 body[data-url="/en/3-blogsposted/3.1-blog1/"] #body-inner p > img { display: block; width: auto; max-width: 100%; max-height: 520px; margin: 22px auto; border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, .12); }
 body[data-url="/en/3-blogsposted/3.1-blog1/"] #body-inner p:has(> img) + p { color: #596573; font-size: .92rem; text-align: center; }
+body[data-url$="/3-blogsposted/3.3-blog3/"] #body-inner p > img { display: block; width: 100%; max-width: 1000px; height: auto; margin: 24px auto 12px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, .12); }
+body[data-url$="/3-blogsposted/3.3-blog3/"] #body-inner p:has(> img) + p { color: #596573; font-size: .92rem; text-align: center; }
 body[data-url="/en/7-feedback/"] #body-inner h3#personal-feelings-after-the-internship { color: #000 !important; font-size: 1.5rem; font-weight: 700; }
 .draft-note { color: #667587; font-size: .92em; }
 .event-photo-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; margin: 56px 0 32px; }

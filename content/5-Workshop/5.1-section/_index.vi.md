@@ -25,9 +25,10 @@ Sau khi hoàn thành các phần thực hành, người đọc có thể:
 
 ## Kiến trúc tổng thể trên AWS
 
-![Kiến trúc AI Exam Maker: Nginx, frontend Next.js, API và worker trên EC2; RDS trong private subnet; SQS, Bedrock, Cognito, S3, SSM và CloudWatch.](/images/5-workshop/ai-exam-maker-aws-architecture.jpg)
+![Sơ đồ kiến trúc AWS của AI Exam Maker, đánh số 1–16: Cognito, Nginx, API và worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 cùng SSM.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*Sơ đồ kiến trúc AI Exam Maker do nhóm dự án cung cấp. Có thể bấm vào ảnh để xem các nhãn và kết nối ở kích thước lớn.*
+
+*Sơ đồ kiến trúc AI Exam Maker do nhóm dự án cung cấp, phiên bản đánh số 1–16. EC2 t4g.small (ARM64) chạy frontend, API và worker; RDS PostgreSQL 16 dùng db.t4g.micro, Single-AZ. Bấm vào ảnh để xem kích thước lớn.*
 
 Hạ tầng ứng dụng được bố trí tại **ap-southeast-1 (Singapore)**. EC2 nằm trong public subnet và sử dụng Elastic IP; RDS nằm trong private subnet. DNS của ứng dụng trỏ về Elastic IP, còn Nginx cung cấp HTTPS qua chứng chỉ Let's Encrypt.
 
@@ -46,7 +47,7 @@ Hạ tầng ứng dụng được bố trí tại **ap-southeast-1 (Singapore)**
 | Parameter Store và AWS KMS | Lưu cấu hình và secret; KMS hỗ trợ mã hóa/giải mã tham số SecureString theo quyền IAM. |
 | CloudWatch và SNS | Thu thập log, metric, alarm và gửi thông báo tới kênh được cấu hình. |
 
-**Cấu hình RDS theo runbook hiện tại là `db.t4g.micro`, Single-AZ**; nhãn loại máy RDS trong ảnh cần đọc theo cấu hình này. Hai private subnet ở hai Availability Zone phục vụ DB subnet group, không đồng nghĩa database chạy Multi-AZ.
+**RDS PostgreSQL 16 sử dụng `db.t4g.micro`, Single-AZ**, nằm trong private subnet và chỉ nhận kết nối PostgreSQL từ Security Group của EC2. Các số 1–16 trên sơ đồ định danh thành phần; luồng truy cập, xử lý AI và triển khai được phân biệt bằng các kết nối.
 
 Kiến trúc hiện tại không sử dụng CloudFront, ALB, NAT Gateway hoặc RDS Multi-AZ. S3 là kho release cho CI/CD; người dùng tải website từ Nginx trên EC2. Đây là phương án tiết kiệm cho demo, với đánh đổi là một EC2 phục vụ cả web, API và worker.
 

@@ -21,9 +21,9 @@ The project is developed within the FCJ/FCAJ program, with a **USD 200 AWS credi
 
 AI Exam Maker combines a static frontend, a .NET API, an asynchronous worker, and PostgreSQL. Its frontend screens and backend services cover the workflow from question generation to exam publication and export.
 
-![AI Exam Maker AWS architecture: Nginx, API, worker, PostgreSQL, SQS, Bedrock, Cognito, and deployment services](/images/3-blogsposted/ai-exam-maker/architecture.jpg)
+![AI Exam Maker AWS architecture numbered 1–16: Cognito, Nginx, API and worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch and CI/CD through S3 and SSM.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*Figure 1. Proposed AI Exam Maker architecture in AWS Asia Pacific (Singapore).*
+*AI Exam Maker architecture supplied by the project team, numbered 1–16. EC2 t4g.small (ARM64) hosts the frontend, API and worker; RDS PostgreSQL 16 uses db.t4g.micro, Single-AZ. Click the image to view it at full size.*
 
 The architecture consists of five core components:
 

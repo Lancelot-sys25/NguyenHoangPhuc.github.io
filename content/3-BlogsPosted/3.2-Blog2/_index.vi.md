@@ -21,9 +21,9 @@ Dự án được phát triển trong khuôn khổ chương trình FCJ/FCAJ, v�
 
 AI Exam Maker kết hợp giao diện người dùng tĩnh, API .NET, trình chạy không đồng bộ và PostgreSQL. Màn hình giao diện người dùng và các dịch vụ phụ trợ của nó bao gồm quy trình làm việc từ tạo câu hỏi đến xuất bản và xuất bài kiểm tra.
 
-![Kiến trúc AWS của AI Exam Maker: Nginx, API, Worker, PostgreSQL, SQS, Bedrock, Cognito và các dịch vụ triển khai](/images/3-blogsposted/ai-exam-maker/architecture.jpg)
+![Sơ đồ kiến trúc AWS của AI Exam Maker, đánh số 1–16: Cognito, Nginx, API và worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 cùng SSM.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*Hình 1. Kiến trúc AI Exam Maker được đề xuất tại AWS Châu Á Thái Bình Dương (Xinh-ga-po).*
+*Sơ đồ kiến trúc AI Exam Maker do nhóm dự án cung cấp, phiên bản đánh số 1–16. EC2 t4g.small (ARM64) chạy frontend, API và worker; RDS PostgreSQL 16 dùng db.t4g.micro, Single-AZ. Bấm vào ảnh để xem kích thước lớn.*
 
 Kiến trúc bao gồm năm thành phần cốt lõi:
 

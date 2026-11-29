@@ -154,9 +154,9 @@ AI Exam Maker uses a compact AWS architecture in the ap-southeast-1 (Singapore) 
 
 #### 4.4. Overall Architecture Diagram
 
-![AI Exam Maker AWS architecture showing EC2, RDS, SQS, Bedrock, Cognito, and deployment services](/images/2-proposal/ai-exam-maker-architecture.jpg)
+![AI Exam Maker AWS architecture numbered 1–16: Cognito, Nginx, API and worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch and CI/CD through S3 and SSM.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*Figure 1. AWS architecture of AI Exam Maker (MVP)*
+*AI Exam Maker architecture supplied by the project team, numbered 1–16. EC2 t4g.small (ARM64) hosts the frontend, API and worker; RDS PostgreSQL 16 uses db.t4g.micro, Single-AZ. Click the image to view it at full size.*
 
 #### 4.5. Security, Observability & Cost Control
 

@@ -5,7 +5,7 @@ chapter: false
 pre: "<b>3. </b>"
 ---
 
-This section brings together the technical articles and project updates I shared during my internship, including an analysis of an AWS announcement and work from our First Cloud Journey team project.
+This section brings together the technical articles and project updates I shared during my internship, including an AWS announcement analysis, the AI Exam Maker project, and a frontend deployment fallback.
 
 ---
 
@@ -25,7 +25,7 @@ This section brings together the technical articles and project updates I shared
 
 ---
 
-### [3.3. AI Exam Bank: A Smart Question Bank by AWS Hello World](3.3-blog3/)
+### [3.3. When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2](3.3-blog3/)
 
-- **Topic:** The idea and development plan for [AI Exam Bank](https://github.com/Hungle2910/ai-exam-bank), our team project in the AWS FCAJ 2026 Internship program.
-- **Summary:** The team is building a system to manage questions, assemble exams from a blueprint, and use AI to assist with drafting. The article describes the planned review workflow, version history, and background job tracking. The project is still in its foundational development stage.
+- **Topic:** Deploying a static frontend when CloudFront is not yet available.
+- **Summary:** GitHub Actions builds a versioned release, S3 stores the artifact, Systems Manager sends the deployment command to EC2, and Nginx serves the active release. The article covers OIDC permissions, checksum checks, symlink-based rollback, common failures, and the trade-offs of this interim design.

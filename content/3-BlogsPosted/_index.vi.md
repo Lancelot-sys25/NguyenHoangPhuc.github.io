@@ -5,7 +5,7 @@ chapter: false
 pre: "<b>3. </b>"
 ---
 
-Phần này tập hợp các bài viết kỹ thuật và thông tin cập nhật về dự án mà tôi đã chia sẻ trong thời gian thực tập, bao gồm phân tích về thông báo và công việc của AWS từ dự án nhóm First Cloud Journey của chúng tôi.
+Phần này tập hợp các bài viết kỹ thuật và cập nhật dự án trong thời gian thực tập: phân tích một thông báo của AWS, giới thiệu AI Exam Maker và phương án triển khai frontend khi chưa dùng CloudFront.
 
 ---
 
@@ -25,7 +25,7 @@ Phần này tập hợp các bài viết kỹ thuật và thông tin cập nhậ
 
 ---
 
-### [3.3. Ngân hàng đề thi AI: Ngân hàng câu hỏi thông minh của AWS Hello World](3.3-blog3/)
+### [3.3. Khi CloudFront chưa thể sử dụng: Phương án thay thế bằng S3, SSM và EC2](3.3-blog3/)
 
-- **Chủ đề:** Ý tưởng và kế hoạch phát triển [Ngân hàng đề thi AI](https://github.com/Hungle2910/ai-exam-bank), dự án nhóm của chúng tôi trong chương trình Thực tập AWS FCAJ 2026.
-- **Tóm tắt:** Nhóm đang xây dựng một hệ thống để quản lý câu hỏi, tập hợp các bài kiểm tra từ bản thiết kế và sử dụng AI để hỗ trợ soạn thảo. Bài viết mô tả quy trình xem xét theo kế hoạch, lịch sử phiên bản và theo dõi công việc nền. Dự án vẫn đang trong giai đoạn phát triển nền tảng.
+- **Chủ đề:** Triển khai frontend tĩnh khi CloudFront chưa sẵn sàng.
+- **Tóm tắt:** GitHub Actions build release, S3 lưu artifact, Systems Manager gửi lệnh đến EC2 và Nginx phục vụ phiên bản hiện hành. Bài viết trình bày quyền OIDC, kiểm tra checksum, rollback bằng symlink, các lỗi thường gặp và giới hạn của kiến trúc trung gian này.

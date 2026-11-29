@@ -154,9 +154,9 @@ AI Exam Maker sử dụng kiến ​​trúc AWS nhỏ gọn ở Khu vực ap-đ
 
 #### 4.4. Sơ đồ kiến ​​trúc tổng thể
 
-![Kiến trúc AWS của AI Exam Maker hiển thị các dịch vụ EC2, RDS, SQS, Bedrock, Cognito và triển khai](/images/2-proposal/ai-exam-maker-architecture.jpg)
+![Sơ đồ kiến trúc AWS của AI Exam Maker, đánh số 1–16: Cognito, Nginx, API và worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 cùng SSM.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*Hình 1. Kiến trúc AWS của AI Exam Maker (MVP)*
+*Sơ đồ kiến trúc AI Exam Maker do nhóm dự án cung cấp, phiên bản đánh số 1–16. EC2 t4g.small (ARM64) chạy frontend, API và worker; RDS PostgreSQL 16 dùng db.t4g.micro, Single-AZ. Bấm vào ảnh để xem kích thước lớn.*
 
 #### 4.5. Bảo mật, khả năng quan sát và kiểm soát chi phí
 

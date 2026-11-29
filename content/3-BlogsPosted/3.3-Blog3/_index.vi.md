@@ -1,50 +1,129 @@
 ---
-title: "Blog 3"
+title: "Blog 3: Khi CloudFront chưa thể sử dụng"
 weight: 3
 chapter: false
 pre: "<b>3.3. </b>"
 ---
 
-## Ngân hàng đề thi AI: Ngân hàng câu hỏi thông minh của Nhóm AWS Hello World
+# Khi CloudFront chưa thể sử dụng: Phương án thay thế bằng S3, SSM và EC2
 
-Trong quá trình học, chúng tôi nhận ra rằng việc chuẩn bị một bài kiểm tra không chỉ bao gồm việc chọn đủ câu hỏi. Các câu hỏi phải phù hợp với chủ đề, có độ khó phù hợp, có câu trả lời đúng và đáp ứng đề cương bài thi. Khi các câu hỏi nằm rải rác trên các tập tin, việc tìm kiếm và xem xét chúng trở nên khó khăn.
+CloudFront thường được dùng để phân phối frontend tĩnh nhanh và ổn định. Tuy nhiên, có lúc dịch vụ chưa sẵn sàng do quyền truy cập, cấu hình DNS và HTTPS, giới hạn tài khoản hoặc yêu cầu kiểm thử gấp. Khi đó, có thể triển khai frontend theo luồng:
 
-Để giải quyết vấn đề này, nhóm **AWS Hello World** đã chọn phát triển [Ngân hàng đề thi AI](https://github.com/Hungle2910/ai-exam-bank) trong chương trình Thực tập AWS FCAJ 2026. Chúng tôi muốn quản lý các câu hỏi ở một nơi, tập hợp các bài kiểm tra theo một kế hoạch chi tiết xác định và sử dụng AI để hỗ trợ soạn thảo. Chuyên gia về chủ đề vẫn quyết định những câu hỏi nào được chấp thuận sử dụng.
+**GitHub Actions → Amazon S3 → AWS Systems Manager → Amazon EC2 → Nginx → người dùng**
 
-![Luồng khái niệm Ngân hàng đề thi AI](/images/3-blogsposted/ai-exam-bank-flow.svg)
+S3 lưu các gói phát hành theo phiên bản. EC2 tải gói cần triển khai và phục vụ website qua Nginx, thay vì là nơi duy nhất giữ mã nguồn và bản build.
 
-*Sơ đồ hiển thị quy trình làm việc theo kế hoạch, không phải giao diện thành phẩm.*
+![Sơ đồ phương án triển khai frontend khi chưa sử dụng CloudFront: GitHub Actions, S3, Systems Manager, EC2 và HTTPS](/images/3-blogsposted/cloudfront-fallback/architecture.jpg)
 
-### 1. Bắt đầu với ngân hàng câu hỏi có thể quản lý lâu dài
+*Hình 1. Luồng build, lưu artifact và triển khai frontend bằng S3, Systems Manager và EC2. HTTPS cần được cấu hình tại điểm nhận lưu lượng người dùng.*
 
-Trong phần ngân hàng câu hỏi, nhóm dự định lưu lại nội dung, đáp án và các thông tin phân loại như chủ đề, chủ đề, độ khó. Người dùng có thể tìm kiếm, lọc và chọn lại câu hỏi phù hợp thay vì phải tìm kiếm từng file tài liệu. Nhóm cũng có kế hoạch hỗ trợ nhập câu hỏi từ CSV và chỉ định dòng dữ liệu nào cần chỉnh sửa.
+## 1. Vì sao cần phương án thay thế?
 
-Một yêu cầu mà chúng tôi đặc biệt quan tâm là **lịch sử phiên bản**. Khi câu hỏi đã duyệt cần chỉnh sửa, hệ thống sẽ tạo bản mới để kiểm tra lại, thay vì âm thầm thay đổi nội dung cũ. Nhờ đó, nhóm có thể biết bài kiểm tra được sử dụng phiên bản câu hỏi nào và giữ nguyên nội dung của các câu hỏi cuối cùng.
+CloudFront có edge caching, giúp giảm độ trễ và tải lên origin. Dù vậy, việc đưa CloudFront vào một môi trường mới có thể chậm lại khi:
 
-### 2. Tập hợp các bài kiểm tra từ bản thiết kế
+- Chưa có quyền tạo hoặc cập nhật distribution.
+- DNS hoặc chứng chỉ HTTPS chưa hoàn tất.
+- Quyền truy cập giữa CloudFront và S3 chưa được cấu hình xong.
+- Cần một phương án chạy thử nhanh trong phạm vi ngân sách hoặc giới hạn tài khoản hiện tại.
 
-Tác giả bài thi nêu rõ mỗi chủ đề cần bao nhiêu câu hỏi, độ khó và tổng điểm. Hệ thống sử dụng **bản kế hoạch bài thi** này để chọn câu hỏi. Chỉ những câu hỏi được phê duyệt mới có thể xuất hiện trong bài kiểm tra cuối kỳ.
+EC2 và Nginx có thể là phương án trung gian. Frontend vẫn được build tự động, truy cập bằng HTTPS khi đã cấu hình chứng chỉ và có thể quay lại phiên bản trước nếu lần triển khai mới gặp lỗi.
 
-Nếu ngân hàng câu hỏi không thể điền được một phần của bản thiết kế, hệ thống sẽ cho biết chính xác phần nào còn thiếu. Điều đó hữu ích hơn việc tạo ra một bài kiểm tra có vẻ hoàn chỉnh nhưng lại không đáp ứng được yêu cầu. Sau khi được xem xét và hoàn thiện, bài kiểm tra sẽ giữ lại phiên bản chính xác của các câu hỏi.
+## 2. Vai trò của từng thành phần
 
-### 3. AI soạn thảo câu hỏi; mọi người xem xét chúng
+| Thành phần | Vai trò |
+|---|---|
+| GitHub Actions | Build frontend và tạo gói phát hành. |
+| Amazon S3 | Lưu artifact riêng cho từng release trong bucket riêng tư. |
+| GitHub OIDC và IAM | Cấp quyền AWS tạm thời cho workflow, không dùng access key dài hạn. |
+| AWS Systems Manager Run Command | Gửi lệnh triển khai đến EC2 mà không cần mở SSH cho GitHub Actions. |
+| EC2 và IAM instance profile | Tải artifact từ S3, kiểm tra, giải nén và kích hoạt release. |
+| Nginx | Phục vụ HTML, CSS và JavaScript từ release hiện hành. |
+| Symlink `current` | Trỏ đến thư mục release đang được phục vụ. |
 
-Để hỗ trợ các phần ngân hàng câu hỏi còn thiếu, nhóm dự định sử dụng kỹ thuật **Amazon Bedrock** kết hợp với **RAG**. Hệ thống sẽ tìm những thông tin liên quan trong các tài liệu được phép sử dụng, sau đó sử dụng thông tin đó để gợi ý những câu hỏi mới. Bản thảo cần phải có nguồn để người phản biện có thể so sánh chứ không phải chỉ nhận câu hỏi mà không biết căn cứ vào tài liệu nào.
+Người dùng cuối không cần truy cập bucket S3. EC2 chỉ cần quyền đọc đúng prefix chứa artifact. Nếu EC2 ở private subnet, cần thêm một điểm vào công khai phù hợp, chẳng hạn load balancer hoặc reverse proxy, để người dùng truy cập website; Systems Manager chỉ giải quyết đường quản trị và triển khai.
 
-Chúng tôi xác định AI là một công cụ hỗ trợ chứ không phải là người phê duyệt nội dung. Các câu hỏi mới tạo sẽ ở trạng thái nháp. Người có thẩm quyền phải đọc, kiểm tra các câu trả lời và quyết định phê duyệt hay từ chối. Quá trình này giúp tận dụng tốc độ của AI mà vẫn giữ được trách nhiệm về chất lượng học thuật ở con người.
+## 3. Quy trình triển khai frontend
 
-### 4. Xây dựng hệ thống có thể vận hành và giám sát
+**Bước 1 — Build.** GitHub Actions cài dependency và chạy lệnh build để tạo thư mục frontend tĩnh, chẳng hạn `out/`.
 
-Bên cạnh các tính năng hướng tới giáo viên, nhóm cần có nền tảng kỹ thuật đáng tin cậy. Thiết kế hiện tại sử dụng chương trình phụ trợ **.NET** và các dịch vụ AWS bao gồm **Amazon S3**, **Amazon Bedrock**, **Amazon CloudWatch** và **Amazon SNS** để lưu trữ, AI, giám sát và thông báo khi thích hợp. Kiểm soát quyền truy cập, bảo vệ dữ liệu và quy trình kiểm tra để phê duyệt câu hỏi cũng là những yêu cầu quan trọng.
+**Bước 2 — Đóng gói.** Đóng gói thư mục output thành `frontend.tar.gz` và tạo file `frontend.tar.gz.sha256`. Checksum giúp EC2 phát hiện gói bị thiếu hoặc thay đổi trong quá trình truyền.
 
-Tôi chịu trách nhiệm về **các công việc nền tảng, độ tin cậy và giám sát**. Yêu cầu tạo câu hỏi có thể mất thời gian hoặc không thực hiện được giữa chừng. Người dùng cần xem liệu công việc đang được xếp hàng, đang chạy, hoàn thành hay không thành công, trong khi nhóm cần nhật ký và số liệu để điều tra vấn đề. Tôi muốn việc thử lại được an toàn và tránh các câu hỏi trùng lặp.
+**Bước 3 — Lưu trên S3.** Upload hai file dưới một release ID duy nhất:
 
-### 5. Hiện trạng dự án
+```text
+frontend/releases/<release-id>/frontend.tar.gz
+frontend/releases/<release-id>/frontend.tar.gz.sha256
+```
 
-Nhóm đã xác định phạm vi, phân chia trách nhiệm giữa năm thành viên, chuẩn bị tài liệu thiết kế và lập kế hoạch công việc trên GitHub. **Ngân hàng thi AI vẫn đang trong giai đoạn phát triển nền tảng.** Các tính năng ứng dụng, cơ sở hạ tầng AWS và thử nghiệm toàn diện đang được xây dựng theo từng giai đoạn. Các tính năng được mô tả ở đây là mục tiêu của chúng tôi chứ không phải tuyên bố rằng sản phẩm đã hoàn thiện.
+Release ID có thể kết hợp commit SHA, GitHub Run ID và Run Attempt để các lần chạy lại không ghi đè nhau.
 
-Điều tôi thấy thú vị nhất ở dự án là các phần phải được phối hợp chặt chẽ với nhau: các câu hỏi do AI gợi ý cần có nguồn và phiên bản rõ ràng, được phê duyệt; Các câu hỏi thi cần phải đúng ma trận; Công việc xử lý phải có trạng thái và có thể theo dõi được. Khi mỗi phần được hoàn thiện và kết nối với nhau, chúng tôi hy vọng AI Exam Bank sẽ giúp việc ôn thi thuận tiện hơn mà vẫn đảm bảo khả năng kiểm tra nội dung.
+**Bước 4 — Gọi Systems Manager.** Workflow nhận quyền tạm thời qua GitHub OIDC, sau đó dùng Run Command gửi lệnh đến đúng EC2. Không cần lưu access key dài hạn trong GitHub hoặc mở cổng SSH từ Internet.
 
-### Bản tóm tắt
+**Bước 5 — Kích hoạt trên EC2.** Script triển khai tải hai file từ S3, chạy `sha256sum -c`, giải nén vào thư mục release mới và cấp quyền đọc cho Nginx. Sau khi kiểm tra đầy đủ nội dung, script tạo `current.next`, đổi symlink `current`, kiểm tra cấu hình Nginx, reload dịch vụ và thử tải trang chủ cùng một file JavaScript hoặc CSS. Nếu ứng dụng dùng Next.js static export, nên kiểm tra thêm asset trong `_next/`.
 
-Với AI Exam Bank, nhóm AWS Hello World muốn giải quyết một nhiệm vụ quen thuộc trong giáo dục bằng cách kết hợp quản lý, kiểm duyệt dữ liệu và hỗ trợ AI. Đây cũng là cơ hội để chúng ta thực hành xây dựng sản phẩm theo nhóm: từ xác định yêu cầu, thiết kế kiến ​​trúc đến triển khai, thử nghiệm và vận hành trên AWS. Mình sẽ tiếp tục cập nhật khi dự án có kết quả thực tế mới.
+## 4. Vì sao dùng symlink `current`?
+
+Giải nén đè trực tiếp lên thư mục đang phục vụ có thể khiến người dùng tải phải một phiên bản chưa hoàn chỉnh. Thay vào đó, mỗi lần triển khai có một thư mục riêng:
+
+```text
+releases/release-1/
+releases/release-2/
+releases/release-3/
+current -> releases/release-3/
+```
+
+Nginx luôn phục vụ từ `current`. Chỉ đổi symlink sau khi release mới đã được tải, kiểm tra và chuẩn bị xong. Nếu kiểm tra sau khi đổi thất bại, trỏ `current` về release trước, reload Nginx và kiểm tra lại. Không xóa release đang được `current` sử dụng.
+
+## 5. Quản trị EC2 bằng Systems Manager
+
+Systems Manager cho phép gửi lệnh đến EC2 mà không cần SSH key hoặc mở inbound port 22. EC2 cần có SSM Agent đang chạy, IAM instance profile phù hợp và kết nối outbound HTTPS tới các endpoint Systems Manager. Máy cũng cần quyền đọc artifact từ S3.
+
+Với private subnet, có thể dùng NAT hoặc các VPC endpoint cần thiết cho Systems Manager và S3 theo thiết kế mạng. Kiểm tra máy ở trạng thái *Online* trong Systems Manager trước khi gửi lệnh. [Tài liệu AWS về VPC endpoint cho Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html) mô tả các endpoint và yêu cầu kết nối.
+
+## 6. Bảo mật bằng GitHub OIDC
+
+GitHub Actions có thể dùng OIDC để nhận AWS credentials tạm thời. IAM trust policy cần giới hạn đúng repository và nhánh hoặc environment được phép triển khai; quyền của role chỉ nên bao gồm prefix S3 dùng cho release và mục tiêu Systems Manager cần thiết. Trên GitHub, có thể giới hạn thêm workflow và môi trường triển khai.
+
+Cách này tránh lưu access key dài hạn trong repository. [Hướng dẫn OIDC với AWS của GitHub](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) giải thích cách cấu hình role và trust policy.
+
+## 7. Các lỗi thường gặp
+
+| Hiện tượng | Điều cần kiểm tra |
+|---|---|
+| CSS hoặc JavaScript trả về 404 | Thư mục `_next/` hay asset khác có trong artifact không; Nginx có trỏ đúng `current` không; Nginx có quyền đọc không. |
+| Checksum không khớp | Tên file trong `.sha256`, nội dung archive và release ID có cùng một lần build không. |
+| Run Command không đến EC2 | Trạng thái *Online*, SSM Agent, instance profile và kết nối đến endpoint Systems Manager. |
+| `AssumeRoleWithWebIdentity` thất bại | OIDC audience, repository, nhánh/environment và điều kiện trong IAM trust policy. |
+
+## 8. Rollback khi triển khai thất bại
+
+Nếu lỗi xảy ra **trước** khi đổi symlink, giữ nguyên website hiện hành. Nếu lỗi xảy ra **sau** khi đổi, script phải xác định release cũ, trỏ `current` về release đó, reload Nginx và thử lại trang chủ cùng một asset. Giữ lại các release còn cần để rollback và dùng release ID duy nhất cho mỗi lần chạy.
+
+## 9. Đánh đổi so với CloudFront
+
+Phương án này dễ kiểm tra trực tiếp trên EC2, không cần CloudFront distribution, hỗ trợ triển khai tự động và rollback rõ ràng. GitHub Actions cũng không cần SSH vào máy.
+
+Đổi lại, EC2 phải hoạt động liên tục; nhóm tự quản lý Nginx, HTTPS, log và hiệu năng. Khả năng chịu tải phụ thuộc vào tầng EC2 và không có edge caching toàn cầu như CloudFront. Vì thế, đây là **phương án fallback hoặc trung gian**. Khi CloudFront sẵn sàng, có thể bổ sung nó ở lớp phân phối mà vẫn giữ quy trình build và lưu release trên S3.
+
+## 10. Checklist trước khi triển khai
+
+- [ ] Bucket S3 riêng tư và EC2 chỉ có quyền đọc artifact cần thiết.
+- [ ] IAM role cho GitHub OIDC được giới hạn đúng repository và nhánh hoặc environment.
+- [ ] EC2 hiển thị *Online* trong Systems Manager.
+- [ ] Nginx đọc được thư mục mà `current` trỏ tới.
+- [ ] Archive và checksum thuộc cùng một release; release ID không trùng.
+- [ ] Kiểm tra được trang chủ và ít nhất một asset sau deploy.
+- [ ] Đã thử rollback trong môi trường an toàn.
+- [ ] Đường truy cập HTTPS cho người dùng đã được cấu hình và kiểm tra.
+
+## Kết luận
+
+Khi CloudFront chưa thể sử dụng, S3, GitHub OIDC, Systems Manager, EC2 và Nginx vẫn tạo được một quy trình triển khai frontend có kiểm soát. S3 giữ artifact, GitHub Actions build và phát hành, OIDC cấp quyền tạm thời, Systems Manager điều khiển EC2, còn checksum và symlink bảo vệ lúc chuyển phiên bản. Đây là thiết kế thay thế để triển khai; các bước cần được kiểm thử trong môi trường thực tế trước khi dùng cho production.
+
+### Tài liệu tham khảo
+
+- [AWS: Uploading objects to Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/upload-objects.html)
+- [AWS: Systems Manager Run Command](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html)
+- [AWS: Configure instance permissions for Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html)
+- [AWS: Create VPC endpoints for Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html)
+- [GitHub: Configuring OIDC in Amazon Web Services](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)

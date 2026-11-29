@@ -25,9 +25,10 @@ By completing the practical sections, readers should be able to:
 
 ## AWS architecture
 
-![AI Exam Maker architecture: Nginx, a static Next.js frontend, API and worker on EC2; private RDS; SQS, Bedrock, Cognito, S3, SSM and CloudWatch.](/images/5-workshop/ai-exam-maker-aws-architecture.jpg)
+![AI Exam Maker AWS architecture numbered 1–16: Cognito, Nginx, API and worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch and CI/CD through S3 and SSM.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*AI Exam Maker architecture diagram supplied by the project team. Click the image to inspect its labels and connections at a larger size.*
+
+*AI Exam Maker architecture supplied by the project team, numbered 1–16. EC2 t4g.small (ARM64) hosts the frontend, API and worker; RDS PostgreSQL 16 uses db.t4g.micro, Single-AZ. Click the image to view it at full size.*
 
 Application infrastructure is located in **ap-southeast-1 (Singapore)**. EC2 runs in a public subnet with an Elastic IP, while RDS runs in a private subnet. The application's DNS points to the Elastic IP. Nginx terminates HTTPS using a Let's Encrypt certificate.
 
@@ -46,7 +47,7 @@ Application infrastructure is located in **ap-southeast-1 (Singapore)**. EC2 run
 | Parameter Store and AWS KMS | Store configuration and secrets; protect SecureString values with KMS encryption and IAM-controlled decryption. |
 | CloudWatch and SNS | Collect logs and metrics, evaluate alarms and deliver notifications to configured destinations. |
 
-**The current runbook specifies RDS `db.t4g.micro`, Single-AZ**; use that configuration in place of the RDS instance label in the diagram. Two private subnets in different Availability Zones support the DB subnet group and do not imply a Multi-AZ database deployment.
+**RDS PostgreSQL 16 uses `db.t4g.micro`, Single-AZ**, inside a private subnet and accepts PostgreSQL connections only from the EC2 security group. Numbers 1–16 identify components; the connections distinguish user traffic, AI processing and deployment flows.
 
 The current deployment uses no CloudFront, ALB, NAT Gateway or RDS Multi-AZ. S3 stores CI/CD releases; visitors receive the website from Nginx on EC2. This keeps the demo architecture small, with one instance serving the frontend, API and worker.
 

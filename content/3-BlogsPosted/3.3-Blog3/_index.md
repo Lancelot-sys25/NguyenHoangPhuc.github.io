@@ -1,50 +1,129 @@
 ---
-title: "Blog 3"
+title: "Blog 3: When CloudFront Is Not Available"
 weight: 3
 chapter: false
 pre: "<b>3.3. </b>"
 ---
 
-## AI Exam Bank: A Smart Question Bank by the AWS Hello World Team
+# When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2
 
-While studying, we realized that preparing an exam involves more than selecting enough questions. The questions must match the subject, cover an appropriate range of difficulty, have correct answers, and meet the exam blueprint. When questions are scattered across files, finding and reviewing them becomes difficult.
+CloudFront is often used to deliver static frontends quickly and reliably. In a new environment, however, a distribution may be delayed by access permissions, DNS and HTTPS setup, account limits, or the need to test an application quickly. An alternative deployment path is:
 
-To address this, the **AWS Hello World** team chose to develop [AI Exam Bank](https://github.com/Hungle2910/ai-exam-bank) during the AWS FCAJ 2026 Internship program. We want to manage questions in one place, assemble exams to a defined blueprint, and use AI to assist with drafting. A subject expert still decides which questions are approved for use.
+**GitHub Actions → Amazon S3 → AWS Systems Manager → Amazon EC2 → Nginx → users**
 
-![AI Exam Bank concept flow](/images/3-blogsposted/ai-exam-bank-flow.svg)
+S3 stores versioned release packages. EC2 downloads the selected package and serves the website through Nginx; it is not the only place where the build is stored.
 
-*The diagram shows the planned workflow, not a finished product interface.*
+![Frontend deployment fallback diagram showing GitHub Actions, S3, Systems Manager, EC2, and HTTPS](/images/3-blogsposted/cloudfront-fallback/architecture.jpg)
 
-### 1. Start with a long-term manageable question bank
+*Figure 1. Build, artifact storage, and frontend deployment through S3, Systems Manager, and EC2. HTTPS must be configured at the user-facing entry point.*
 
-In the question bank section, the team plans to save content, answers, and classification information such as subjects, topics, and difficulty levels. Users can search, filter and reselect appropriate questions instead of having to search each document file. The team also plans to support importing questions from CSV and specify which data lines need editing.
+## 1. Why have a fallback?
 
-One request we are especially interested in is **version history**. When an approved question needs editing, the system will create a new version to check again, instead of silently changing the old content. Thanks to that, the team can know which question version a test used and keep the content of the final questions intact.
+CloudFront provides edge caching that reduces latency and origin load. Its adoption can nevertheless be delayed when:
 
-### 2. Assemble exams from a blueprint
+- The team cannot yet create or update a distribution.
+- DNS or the HTTPS certificate is not ready.
+- Access between CloudFront and the S3 origin has not been configured.
+- A quick test is needed within the current budget or account limits.
 
-The exam author specifies how many questions each topic needs, their difficulty, and the total score. The system uses this **exam blueprint** to select questions. Only approved questions can appear in a final exam.
+EC2 and Nginx can provide an interim route. The frontend can still be built automatically, served over HTTPS once the certificate is configured, and rolled back if a new release fails.
 
-If the question bank cannot fill part of the blueprint, the system should say exactly what is missing. That is more useful than producing an exam that appears complete but fails to meet the requirements. Once reviewed and finalized, the exam will retain the exact versions of its questions.
+## 2. What each component does
 
-### 3. AI drafts questions; people review them
+| Component | Responsibility |
+|---|---|
+| GitHub Actions | Builds the frontend and creates a release package. |
+| Amazon S3 | Stores each release artifact in a private bucket. |
+| GitHub OIDC and IAM | Grants the workflow temporary AWS credentials instead of a long-lived access key. |
+| AWS Systems Manager Run Command | Sends deployment commands to EC2 without opening SSH to GitHub Actions. |
+| EC2 and its IAM instance profile | Downloads, verifies, extracts, and activates the release. |
+| Nginx | Serves the active release's HTML, CSS, and JavaScript. |
+| The `current` symlink | Points to the release being served. |
 
-To support the missing question bank sections, the team plans to use **Amazon Bedrock** combined with **RAG** technique. The system will find relevant information in documents that are allowed to be used, then use that information to suggest new questions. The draft needs to come with a source so the reviewer can compare, not just receive a question without knowing what document it is based on.
+End users do not need access to the S3 bucket. EC2 needs read access only to the relevant artifact prefix. If the instance is in a private subnet, users still need an appropriate public entry point, such as a load balancer or reverse proxy. Systems Manager handles the management and deployment path, not public website access.
 
-We define AI as a support tool, not a content approver. Newly created questions will be in draft status. The authorized person must read, check the answers and decide to approve or reject. This process helps take advantage of the speed of AI while still keeping the responsibility for academic quality in humans.
+## 3. Frontend deployment flow
 
-### 4. Build a system that can be operated and monitored
+**Step 1 — Build.** GitHub Actions installs dependencies and runs the build to produce a static output directory, such as `out/`.
 
-Alongside the teacher-facing features, the team needs a reliable technical foundation. The current design uses a **.NET** backend and AWS services including **Amazon S3**, **Amazon Bedrock**, **Amazon CloudWatch**, and **Amazon SNS** for storage, AI, monitoring, and notifications where appropriate. Access control, data protection, and an audit trail for question approval are also important requirements.
+**Step 2 — Package.** Archive the output as `frontend.tar.gz` and create `frontend.tar.gz.sha256`. The checksum lets EC2 detect an incomplete or changed download.
 
-I am responsible for **background jobs, reliability, and monitoring**. A question-generation request may take time or fail partway through. Users need to see whether the job is queued, running, complete, or failed, while the team needs logs and metrics to investigate problems. I want retries to be safe and to avoid duplicate questions.
+**Step 3 — Upload to S3.** Store both files under a unique release ID:
 
-### 5. Current project status
+```text
+frontend/releases/<release-id>/frontend.tar.gz
+frontend/releases/<release-id>/frontend.tar.gz.sha256
+```
 
-The team has defined the scope, divided responsibilities among five members, prepared design documents, and planned work on GitHub. **AI Exam Bank is still in the foundational development stage.** Application features, AWS infrastructure, and end-to-end testing are being built in stages. The features described here are our goals, not a claim that the product is finished.
+The ID can combine the commit SHA, GitHub Run ID, and Run Attempt so rerunning a workflow does not overwrite an earlier release.
 
-What I find most interesting about the project is that the parts must be closely coordinated: the AI-suggested questions need to have a clear and approved source and version; Exam questions need to be on the correct matrix; Processing jobs must be stateful and trackable. When each part is completed and connected together, we hope AI Exam Bank will make exam preparation more convenient while still ensuring the ability to check content.
+**Step 4 — Call Systems Manager.** The workflow obtains temporary permissions through GitHub OIDC, then uses Run Command to target the intended EC2 instance. GitHub needs neither a long-lived AWS access key nor an Internet-facing SSH port.
 
-### Summary
+**Step 5 — Activate on EC2.** The deployment script downloads both files, runs `sha256sum -c`, extracts the archive into a new release directory, and gives Nginx read permission. Once the release is complete, it creates `current.next`, switches the `current` symlink, checks the Nginx configuration, reloads Nginx, and tests the home page and a JavaScript or CSS asset. For a Next.js static export, checking an asset under `_next/` is useful as well.
 
-With AI Exam Bank, the AWS Hello World team wanted to solve a familiar task in education by combining data management, moderation, and supporting AI. This is also an opportunity for us to practice building a product as a team: from defining requirements, designing architecture to deploying, testing and operating on AWS. I will continue to update when the project has new practical results.
+## 4. Why use the `current` symlink?
+
+Extracting directly over the directory currently served can expose an incomplete frontend during deployment. Keep each version in its own directory instead:
+
+```text
+releases/release-1/
+releases/release-2/
+releases/release-3/
+current -> releases/release-3/
+```
+
+Nginx always serves from `current`. Switch the symlink only after the new release has been downloaded, checked, and prepared. If the post-switch check fails, point `current` back to the previous release, reload Nginx, and test again. Never delete the release currently targeted by `current`.
+
+## 5. Managing EC2 with Systems Manager
+
+Systems Manager can send commands to EC2 without an SSH key or inbound port 22. The instance needs a running SSM Agent, a suitable IAM instance profile, and outbound HTTPS connectivity to Systems Manager endpoints. It also needs permission to read the S3 artifacts.
+
+For a private subnet, the network design can use NAT or the required VPC endpoints for Systems Manager and S3. Confirm that the instance is *Online* in Systems Manager before sending a command. [AWS's VPC endpoint guidance](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html) describes the connectivity requirements.
+
+## 6. Securing deployment with GitHub OIDC
+
+GitHub Actions can use OIDC to obtain temporary AWS credentials. The IAM trust policy should limit the repository and allowed branch or environment. The role should have only the S3 release-prefix and Systems Manager target permissions it needs. GitHub can further restrict the workflow and deployment environment.
+
+This avoids storing long-lived AWS access keys in the repository. The [GitHub guide to OIDC with AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) covers role and trust-policy configuration.
+
+## 7. Common failures
+
+| Symptom | What to check |
+|---|---|
+| CSS or JavaScript returns 404 | Whether `_next/` and other assets are in the artifact, Nginx points to `current`, and Nginx can read the files. |
+| Checksum mismatch | Whether the `.sha256` filename, archive, and release ID come from the same build. |
+| Run Command cannot reach EC2 | The instance's *Online* status, SSM Agent, instance profile, and endpoint connectivity. |
+| `AssumeRoleWithWebIdentity` fails | OIDC audience, repository, branch or environment, and IAM trust-policy conditions. |
+
+## 8. Rolling back a failed deployment
+
+If deployment fails **before** the symlink switch, leave the existing website untouched. If it fails **after** the switch, the script should identify the previous release, point `current` back to it, reload Nginx, and retest the home page and an asset. Keep releases required for rollback, and use a unique ID for every run.
+
+## 9. Trade-offs compared with CloudFront
+
+This fallback is easy to inspect on EC2, needs no CloudFront distribution, supports automated deployment, and makes rollback explicit. GitHub Actions also needs no SSH access to the instance.
+
+In return, EC2 must stay running, and the team manages Nginx, HTTPS, logs, and performance. Capacity depends on the EC2 layer, and there is no global edge caching. Treat this as a **fallback or interim architecture**. Once CloudFront is available, it can be added as the delivery layer while retaining the build and S3 release process.
+
+## 10. Pre-deployment checklist
+
+- [ ] The S3 bucket is private, and EC2 can read only the required artifacts.
+- [ ] The GitHub OIDC role is limited to the correct repository and branch or environment.
+- [ ] EC2 appears *Online* in Systems Manager.
+- [ ] Nginx can read the directory targeted by `current`.
+- [ ] Archive and checksum belong to the same release, with a unique ID.
+- [ ] The workflow tests the home page and at least one asset after deployment.
+- [ ] Rollback has been tested in a safe environment.
+- [ ] The user-facing HTTPS path is configured and verified.
+
+## Conclusion
+
+When CloudFront is unavailable, S3, GitHub OIDC, Systems Manager, EC2, and Nginx can still provide a controlled frontend deployment path. S3 retains artifacts, GitHub Actions builds and publishes them, OIDC grants temporary permissions, Systems Manager controls EC2, and checksums and symlinks protect the release switch. This is an architectural fallback; its steps need to be tested in the actual environment before production use.
+
+### References
+
+- [AWS: Uploading objects to Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/upload-objects.html)
+- [AWS: Systems Manager Run Command](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html)
+- [AWS: Configure instance permissions for Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html)
+- [AWS: Create VPC endpoints for Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html)
+- [GitHub: Configuring OIDC in Amazon Web Services](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
