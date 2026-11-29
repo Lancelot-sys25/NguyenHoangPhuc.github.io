@@ -3,14 +3,14 @@ title: "Workshop"
 weight: 5
 chapter: false
 pre: "<b>5. </b>"
-
 ---
 
-Hội thảo này ghi lại **quá trình triển khai AI Exam Maker được đề xuất trên AWS**, dựa trên ý kiến ​​của nhóm [bối cảnh dự án](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/context.md) Và [kế hoạch nhiệm vụ](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/tasks.md). Nó đi theo con đường từ trình duyệt của giáo viên đến tạo câu hỏi, đánh giá con người, xuất bản bài kiểm tra, giám sát và dọn dẹp.
+Workshop trình bày **AI Exam Maker trên AWS**, từ đăng nhập, sinh câu hỏi bất đồng bộ, rà soát và duyệt đến xuất bản đề, triển khai và vận hành. Phần [Tổng quan workshop](5.1-section/) đã được cập nhật theo sơ đồ kiến trúc của nhóm và [mã nguồn tại commit `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6).
 
-**Trạng thái dự án:** Tại bản sửa đổi kho lưu trữ được xem xét tại đây, `frontend/`, `backend/`, Và `infra/` không chứa ứng dụng hoặc triển khai cơ sở hạ tầng. Các trang bên dưới là hướng dẫn thiết kế và xác minh. Họ không khẳng định rằng môi trường AWS, đường dẫn CI/CD hoặc bản demo toàn diện đã chạy.
+**Trạng thái hiện tại:** Repo đã có frontend Next.js, API và worker .NET, test, script triển khai và runbook AWS. Kiến trúc hiện tại dùng Nginx trên EC2 để phục vụ frontend tĩnh và chuyển tiếp API; S3 lưu gói release cho CI/CD qua Systems Manager. Việc có mã nguồn không tự xác nhận toàn bộ demo đã chạy thành công trên AWS.
 
-MVP đã lên kế hoạch bao gồm các câu hỏi trắc nghiệm một câu trả lời, ngân hàng câu hỏi đã được phê duyệt, các phiên bản bài kiểm tra và ảnh chụp nhanh, đánh giá dựa trên vai trò và xuất riêng biệt học sinh và đáp án. Tải lên tài liệu và RAG, tạo bản thiết kế bài kiểm tra tự động, nhiều phiên bản được xáo trộn và xuất DOCX là công việc sau này. Hệ thống không chạy bài thi trực tuyến hoặc chấm điểm bài nộp của học sinh.
+Ứng dụng bao gồm ngân hàng câu hỏi, ghép đề, snapshot phiên bản, duyệt theo vai trò và xuất riêng đề học sinh với đáp án. Tổ chức thi trực tuyến và tự động chấm bài học sinh nằm ngoài phạm vi.
+
 
 ## Nội dung workshop
 

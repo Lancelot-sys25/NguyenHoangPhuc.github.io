@@ -3,14 +3,14 @@ title: "Workshop"
 weight: 5
 chapter: false
 pre: "<b>5. </b>"
-
 ---
 
-This workshop documents the **proposed AI Exam Maker deployment on AWS**, based on the team's [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/context.md) and [task plan](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/tasks.md). It follows the path from a teacher's browser to question generation, human review, exam publication, monitoring, and cleanup.
+This workshop follows **AI Exam Maker on AWS**, from teacher sign-in and asynchronous question generation to human review, exam publication, deployment and operations. The updated [Workshop overview](5.1-section/) explains the team's architecture diagram and the code at [revision `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6).
 
-**Project status:** At the repository revision reviewed here, `frontend/`, `backend/`, and `infra/` contain no application or infrastructure implementation. The pages below are a design and verification guide. They do not claim that an AWS environment, CI/CD pipeline, or end-to-end demo is already running.
+**Current implementation:** The repository contains Next.js frontend code, a .NET API and worker, tests, deployment scripts and AWS runbooks. The current deployment serves the static frontend and proxies the API through Nginx on EC2; S3 stores release packages for CI/CD through Systems Manager. The presence of code does not by itself verify a complete live AWS demo.
 
-The planned MVP covers one-answer multiple-choice questions, an approved question bank, exam versions and snapshots, role-based review, and separate student and answer-key exports. Document upload and RAG, automatic exam-blueprint generation, multiple shuffled versions, and DOCX export are later work. The system does not run online exams or grade student submissions.
+The application covers a question bank, exam composition, version snapshots, role-based review and separate student/answer-key exports. Online exams and automatic grading of student submissions are outside its scope.
+
 
 ## Workshop sections
 
