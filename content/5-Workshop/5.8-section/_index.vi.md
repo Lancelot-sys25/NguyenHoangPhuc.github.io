@@ -1,27 +1,36 @@
 ---
-title: "CI/CD"
+title: "CI/CD với S3 và SSM"
 weight: 8
 chapter: false
 pre: "<b>5.8. </b>"
-
 ---
 
-## CI/CD
+## Các pipeline GitHub Actions
 
-Kế hoạch nhiệm vụ của kho lưu trữ đề xuất các Hành động GitHub để tích hợp và triển khai liên tục. Tại bản sửa đổi được xem xét cho hội thảo này, `.github/` chứa các mẫu quyền sở hữu và vấn đề nhưng không có quy trình xây dựng hoặc triển khai. Quy trình dưới đây là **thiết kế mục tiêu**.
+Repo có ba workflow: **CI**, **Deploy frontend** và **Deploy backend**. CI chạy khi tạo pull request vào `dev`, `main` và khi push vào `main`. Workflow triển khai chạy khi thay đổi phù hợp xuất hiện trên `main` hoặc khi được kích hoạt thủ công.
 
-### Kiểm tra yêu cầu kéo
+CI gồm quét secret bằng gitleaks, kiểm định dạng/build/test .NET với PostgreSQL 16 và kiểm tra/build/test frontend. Test worker dùng fake model để kiểm tra dữ liệu và hàng đợi mà không gọi Bedrock thật.
 
-Mọi thay đổi đều phải chạy mã nguồn, bản dựng và thử nghiệm giao diện người dùng hoặc phụ trợ có liên quan. Các bài kiểm tra quy tắc kinh doanh phải bao gồm các chuyển đổi trạng thái câu hỏi và bài kiểm tra, quyền của bộ phận và quyền sở hữu cũng như từ chối tự phê duyệt. Kiểm tra công nhân nên sử dụng bộ điều hợp Bedrock giả và cơ sở dữ liệu PostgreSQL thử nghiệm thực để kiểm tra các giao dịch và thông báo SQS trùng lặp. Việc vượt qua kiểm tra kho lưu trữ sẽ không chứng minh được ứng dụng hoạt động.
+## Triển khai frontend
 
-### Đường dẫn triển khai
+1. Build Next.js static export vào `frontend/out`.
+2. Đóng gói release có phiên bản và checksum SHA-256.
+3. Nhận quyền IAM frontend qua GitHub OIDC rồi tải lên S3 private.
+4. Gọi SSM Run Command để EC2 tải và kiểm tra gói.
+5. Giải nén vào `/var/www/exammaker-frontend/releases/<release-id>`, chuyển `current`, kiểm tra/reload Nginx và kiểm tra asset.
 
-| Thành phần | Đề xuất giao hàng | Kiểm tra trước khi hoàn thành |
-|---|---|---|
-| Giao diện người dùng | Xây dựng tính năng xuất tĩnh Next.js, đồng bộ hóa đầu ra với bộ chứa S3 riêng tư, sau đó vô hiệu hóa các đường dẫn CloudFront đã thay đổi. | Mở một số tuyến thông qua CloudFront và xác nhận API được gọi thông qua `/api/*`. |
-| Phần phụ trợ | Xuất bản cho người được chọn `linux-x64` hoặc `linux-arm64` đích, đặt tạo phẩm vào thư mục phát hành đã được phiên bản hóa trên EC2, chuyển đổi `current` liên kết tượng trưng và khởi động lại API và dịch vụ công nhân. | Kiểm tra tình trạng, nhật ký, xử lý công việc và kết nối cơ sở dữ liệu. |
-| Cơ sở dữ liệu | Chạy gói di chuyển EF Core trước khi chuyển mã ứng dụng. Thực hiện các thay đổi lược đồ tương thích ngược khi cần khôi phục. | Chụp ảnh chụp nhanh RDS thủ công trước khi di chuyển lớn và xác minh kết quả di chuyển. |
+Script frontend giữ tối đa năm release và khôi phục symlink trước đó khi kiểm tra triển khai thất bại. Quy trình không cần bước invalidate CloudFront.
 
-Kế hoạch yêu cầu GitHub OIDC cấp quyền truy cập triển khai mà không lưu trữ các khóa AWS tồn tại lâu dài trong kho lưu trữ bí mật. Cần thực hiện khôi phục: khôi phục tạo phẩm giao diện người dùng trước đó hoặc trỏ liên kết tượng trưng phụ trợ đến bản phát hành trước đó. Việc khôi phục mã ứng dụng không tự động đảo ngược quá trình di chuyển cơ sở dữ liệu.
+## Triển khai backend
 
-**Bằng chứng cần bổ sung:** quy trình chạy thực tế, tóm tắt kiểm tra, hồ sơ triển khai, kết quả tình trạng và bài tập khôi phục. Những thứ này chưa tồn tại trong kho được xem xét.
+Publish API và Worker dạng self-contained `linux-arm64`, kèm EF Core migration bundle. Tải release/checksum lên S3 rồi triển khai qua SSM.
+
+Chạy migration trước khi đổi symlink backend. Khởi động lại hai systemd service và kiểm tra API health cùng trạng thái service. Health check thất bại sẽ kích hoạt rollback code. Workflow thủ công có tùy chọn chụp RDS snapshot trước migration.
+
+Rollback binary ứng dụng không đảo ngược migration database; vẫn cần schema tương thích và kế hoạch khôi phục dữ liệu.
+
+## Kiểm tra release
+
+Đối chiếu commit nguồn, checksum artifact, kết quả SSM, release đang hoạt động và hành vi frontend/API. Giới hạn IAM trust theo repo và nhánh dự kiến; dùng role triển khai frontend/backend riêng.
+
+Tham khảo: [workflow CI](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/.github/workflows/ci.yml), [pipeline frontend](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md), [triển khai và rollback backend](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/cd-backend.md).

@@ -3,19 +3,30 @@ title: "Dọn dẹp tài nguyên"
 weight: 10
 chapter: false
 pre: "<b>5.10. </b>"
-
 ---
 
-## Dọn dẹp tài nguyên
+## Kết thúc môi trường demo
 
-Đây là **danh sách kiểm tra dọn dẹp sau bản demo đã được lên kế hoạch**, không phải bản ghi cho thấy tài nguyên đã bị xóa. Kiểm tra tài khoản và Khu vực trước mỗi thay đổi và giữ lại mọi bản sao lưu mà nhóm đã quyết định giữ lại một cách rõ ràng.
+Checklist này dùng khi kết thúc demo dự án. Giữ các bản sao lưu và tài liệu nhóm cần trước khi dọn tài nguyên.
 
-1. Ghi lại kết quả demo cuối cùng và xuất bằng chứng đã được làm sạch cần thiết cho báo cáo.
-2. Dừng việc tạo AI và xác nhận rằng không có công việc nào vẫn đang chạy hoặc đang chờ xem xét. Kiểm tra hàng đợi SQS và DLQ trước khi loại bỏ chúng.
-3. Bảo toàn ảnh chụp nhanh cơ sở dữ liệu cần thiết, xác minh quyết định lưu giữ, sau đó xóa phiên bản RDS demo và các ảnh chụp nhanh không sử dụng theo quyết định đó.
-4. Xóa các thành phần lạ của bản phát hành phụ trợ và phiên bản EC2 sau khi thu thập nhật ký và bằng chứng cấu hình. Kiểm tra các ổ đĩa EBS đã tách rời và IP đàn hồi không còn được đính kèm.
-5. Xóa các tài nguyên CloudFront, S3, DNS và chứng chỉ chỉ dành cho bản demo, sau khi xác nhận trang web không còn cần thiết nữa. Làm trống một nhóm trước khi xóa nó và kiểm tra các phiên bản đối tượng nếu phiên bản đã được bật.
-6. Xem lại các giá trị Cognito, Parameter Store, vai trò IAM, nhóm nhật ký và cảnh báo CloudWatch cũng như thông báo Ngân sách AWS. Xóa các mục chỉ dùng thử sau khi xác nhận không có dự án nào khác sử dụng chúng.
-7. Kiểm tra lại báo cáo thanh toán và chi phí trong những ngày tiếp theo; việc xóa tài nguyên và cập nhật thanh toán có thể xuất hiện vào những thời điểm khác nhau.
+| Thứ tự | Công việc |
+| --- | --- |
+| 1. Lưu bằng chứng | Lưu release ID, kết quả demo, log cần thiết và các bản xuất đề cần giữ. |
+| 2. Dừng hoạt động | Dừng yêu cầu sinh AI mới và các lượt triển khai; kiểm tra job đang chạy, SQS và DLQ. |
+| 3. Bảo vệ dữ liệu | Giữ snapshot database cuối theo thống nhất; kiểm tra thời hạn lưu và yêu cầu khôi phục. |
+| 4. Dọn máy chủ | Xóa EC2 demo khi không cần nữa; kiểm tra EBS rời và giải phóng Elastic IP không dùng. |
+| 5. Dọn lưu trữ và dữ liệu | Xóa RDS demo và backup không cần giữ; dọn object/version release S3 theo chính sách lưu của nhóm. |
+| 6. Dọn tích hợp | Kiểm tra phụ thuộc trước khi xóa hàng đợi, Cognito, tham số cấu hình, IAM role và tài nguyên giám sát không còn dùng. |
+| 7. Kiểm tra chi phí | Đối chiếu danh sách tài nguyên và các cập nhật hóa đơn tiếp theo để phát hiện khoản phí còn lại. |
 
-**Bằng chứng dọn dẹp:** bản kiểm kê ghi ngày trước và sau khi dọn dẹp, có Khu vực và loại tài nguyên nhưng không có ID tài khoản, địa chỉ IP thực, bí mật hoặc dữ liệu cá nhân. Kho lưu trữ hiện không cung cấp kho lưu trữ AWS nên trang này không thể xác nhận rằng việc dọn dẹp đã diễn ra.
+## Các tài nguyên cần rà soát
+
+Kiến trúc hiện tại dùng EC2, EBS, Elastic IP, RDS, S3, SQS/DLQ, Cognito, Parameter Store, IAM, CloudWatch và SNS. Rà soát riêng custom KMS key hoặc tài nguyên thử nghiệm trước đó. CloudFront, ALB và NAT Gateway không thuộc thiết kế hiện tại; chỉ dọn tài nguyên cũ nếu chúng thực sự tồn tại và thuộc dự án này.
+
+Dừng máy chỉ là tạm thời. RDS có thể tự khởi động sau bảy ngày dừng; lưu trữ, snapshot và IPv4 công khai vẫn có thể phát sinh phí. Xóa mã nguồn ứng dụng không xóa tài nguyên AWS.
+
+## Ghi nhận hoàn tất
+
+Ghi rõ tài nguyên đã giữ/xóa, ngày thực hiện và quyết định sao lưu. Kiểm tra tài nguyên dùng chung vẫn phục vụ các dự án khác, đồng thời lưu bằng chứng không chứa secret.
+
+Tham khảo: [hướng dẫn dọn AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md), [kiểm soát ngân sách](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/budgets.md), [runbook RDS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/rds.md).

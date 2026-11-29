@@ -1,27 +1,46 @@
 ---
-title: "Testing and operations"
+title: "Testing and monitoring"
 weight: 9
 chapter: false
 pre: "<b>5.9. </b>"
-
 ---
 
-## Testing and operations
+## Verify the application workflow
 
-### Test the core flow
+Run the following scenario with demo accounts:
 
-The minimum end-to-end scenario is: teacher signs in → requests an AI question → checks the draft → submits it → another authorized person approves it → teacher assembles and submits an exam version → department head approves → administrator publishes → permitted users export the student paper and answer key separately. Use synthetic questions and users for public evidence.
+1. A teacher signs in and requests AI questions.
+2. The job completes and generated questions appear as drafts.
+3. The teacher reviews, edits and submits questions.
+4. Another authorized reviewer approves them.
+5. The teacher submits an exam version containing approved questions; submission captures a snapshot.
+6. A reviewer approves the version and an administrator publishes it.
+7. Users with the required permissions export the student sheet and answer key separately.
 
-Tests should also prove that a teacher cannot view another department's private draft, a head cannot approve their own content, an exam cannot be submitted with unapproved questions, and an answer key does not appear in the student export. For exam versions, change a source question after submission and confirm that the snapshot remains unchanged.
+Also test denied self-review, private content access, inactive accounts, unapproved source questions and answer-key leakage. Worker cases include duplicate messages, interruption, retry and quota exhaustion.
 
-### Observe the system
+## Automated checks
 
-The design calls for CloudWatch logs with a short retention period and alarms for API 5xx responses, worker heartbeat, DLQ messages, old queue messages, jobs running beyond their lease, EC2 health, and RDS storage or connection pressure. These are **planned checks**. A dashboard is useful only after each metric and alarm has been tested with a known event.
+From the project repository root:
 
-AWS Budgets should warn the team as spending approaches the **USD 200 development and demo credit**. The application must separately enforce AI request, question-count, and token limits. The project context has no verified AWS Pricing Calculator table yet, so this workshop makes no claim that the credit will cover a particular runtime.
+```powershell
+dotnet test backend/ExamMaker.slnx -c Release -m:1
+```
 
-### Recovery evidence
+Database integration tests need `A2_TEST_PG_ADMIN` pointing to a disposable PostgreSQL server with permission to create test databases. CI supplies PostgreSQL 16. For local credentials and frontend commands, follow the project setup docs and CI workflow.
 
-Enable RDS backups, take a snapshot before major schema changes, and perform at least one restore test before the demo. Record when the backup was taken, what data was restored, and whether the application could connect afterward. The planned single EC2 and Single-AZ RDS design accepts short downtime during restarts; it is not a high-availability production claim.
+## Monitoring and recovery
 
-**Current result:** no application test, AWS alarm, or restore result can be verified from the linked repository at this revision. Add dated evidence here when those steps are actually run.
+| Signal | Check |
+| --- | --- |
+| API | 5xx responses, application logs and latency during the demo. |
+| Worker and SQS | Heartbeat, expired leases, queue age and DLQ depth. |
+| EC2/EBS | CPU pressure, service state and stalled I/O. |
+| RDS | Free storage, connections, backups and a restore drill. |
+| Delivery | Source/release ID, workflow outcome and rollback behavior. |
+
+The CloudWatch runbook provides setup/verification scripts, seven-day log retention and SNS alarm notifications. Confirm subscriptions and test alarms with known events. Run the RDS restore drill using its runbook and record the outcome.
+
+The USD 200 budget estimate includes a reserve. Budgets notifications complement application request/token quotas; they do not stop spend automatically. Report observed test and deployment results with dates rather than inferring them from code.
+
+References: [CI checks](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/.github/workflows/ci.yml), [CloudWatch](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/cloudwatch.md), [RDS restore drill](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/rds/restore-drill.sh).

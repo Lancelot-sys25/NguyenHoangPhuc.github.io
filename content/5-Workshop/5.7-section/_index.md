@@ -1,23 +1,35 @@
 ---
-title: "CDN and Security"
+title: "HTTPS and access control"
 weight: 7
 chapter: false
 pre: "<b>5.7. </b>"
-
 ---
 
-## CDN and Security
+## HTTPS through Nginx
 
-### Frontend and API routing
+The application's DNS record points to the EC2 Elastic IP. Nginx terminates TLS using Let's Encrypt and serves the static frontend directly. Port 80 handles HTTP-01 certificate challenges and redirects other traffic to HTTPS.
 
-The planned Next.js static export is stored in a **private S3 bucket**. CloudFront uses origin access control (OAC) to read it. Static assets can be cached; HTML needs a shorter cache lifetime or invalidation on deployment. Static export cannot rely on a Next.js server for Server Actions, middleware, or server-side rendering, so application data comes from the .NET API.
+| Route | Handling |
+| --- | --- |
+| `/api/*` | Proxy to loopback API port 5000, preserve the API prefix and return `Cache-Control: no-store`. |
+| `/_next/static/*` | Serve hashed frontend assets with long-lived immutable caching. |
+| HTML and other static files | Short cache lifetime; resolve static-export paths and return 404 for missing resources. |
+| `/.well-known/acme-challenge/*` on HTTP | Serve the challenge needed for certificate issuance and renewal. |
 
-A separate CloudFront behavior for `/api/*` forwards requests to Nginx on EC2 over HTTPS and uses a caching-disabled policy. The origin hostname and certificate must match. The project context proposes limiting EC2 port 443 to the CloudFront origin-facing managed prefix list and checking a secret custom origin header in Nginx. This reduces direct-origin access, but the exact domain and certificate renewal method still need team confirmation.
+Nginx adds HSTS, `nosniff`, referrer and frame-ancestor headers. It overwrites `X-Forwarded-For`; the API trusts only its loopback proxy. A single domain serves web and API.
 
-### Identity and data access
+## Identity and content permissions
 
-Amazon Cognito is planned for sign-in with Authorization Code and PKCE. The API validates the token and looks up the user in PostgreSQL, which remains the source of truth for role, department, and active status. Authorization must consider ownership and content state as well as role. A department head cannot approve their own question or exam; if no other head is available, the design allows an administrator to review it.
+Cognito handles Authorization Code + PKCE. The API validates access tokens and uses PostgreSQL as the authority for active status, role and department. Accounts are administrator-provisioned; self-registration is disabled.
 
-Student exam exports must exclude answers and explanations. The answer-key export requires stricter permission checks. Submitted exam versions use snapshots so later edits to source questions cannot change an approved exam.
+Teachers manage their own content. A department head in the same department or an administrator reviews submitted questions and exam versions; self-review is denied. Only administrators publish approved exam versions.
 
-**Security checks:** test missing and expired tokens, cross-department access, self-approval, direct API-origin requests, cached private API responses, and answer-key leakage. Keep real teacher data, copyrighted documents, secrets, account identifiers, and origin addresses out of public screenshots.
+Student exports exclude answers and explanations. Answer-key endpoints apply separate permission checks. Submitted versions use snapshots so later changes to source questions do not alter frozen exam content.
+
+## Configuration and checks
+
+EC2 uses its IAM role; deployment workflows use OIDC. Secrets belong in Parameter Store, with SecureString values protected through KMS permissions.
+
+Verify HTTP redirects, certificate renewal, expired/missing tokens, department boundaries, self-review denial, private API cache headers and answer-key isolation. Follow the current Nginx configuration rather than the retired CloudFront origin settings.
+
+References: [HTTPS runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o4-domain-https.md), [Nginx template](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/nginx/exammaker.conf.example), [authentication](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a3-auth.md).

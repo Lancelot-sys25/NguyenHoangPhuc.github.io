@@ -3,19 +3,30 @@ title: "Resource cleanup"
 weight: 10
 chapter: false
 pre: "<b>5.10. </b>"
-
 ---
 
-## Clean up resources
+## Close the demo environment
 
-This is the **planned post-demo cleanup checklist**, not a record that resources have already been removed. Check the account and Region before every change, and keep any backup the team has explicitly decided to retain.
+This checklist is for the end of the project demo. Retain the backups and evidence the team needs before removing resources.
 
-1. Record the final demo results and export sanitized evidence needed for the report.
-2. Stop AI generation and confirm no job is still running or waiting for review. Examine the SQS queue and DLQ before removing them.
-3. Preserve the required database snapshot, verify its retention decision, then remove the demo RDS instance and unused snapshots according to that decision.
-4. Remove backend release artifacts and the EC2 instance after collecting logs and configuration evidence. Check for detached EBS volumes and an Elastic IP that is no longer attached.
-5. Remove CloudFront, S3, DNS, and certificate resources that are only for the demo, after confirming the website is no longer needed. Empty a bucket before deleting it and check object versions if versioning was enabled.
-6. Review Cognito, Parameter Store values, IAM roles, CloudWatch log groups and alarms, and AWS Budgets notifications. Remove demo-only items after confirming no other project uses them.
-7. Recheck billing and cost reports in subsequent days; resource deletion and billing updates may appear at different times.
+| Order | Action |
+| --- | --- |
+| 1. Preserve evidence | Save the release IDs, demo results, selected logs and required exam exports. |
+| 2. Stop activity | Stop new AI generation and deployment runs; check active jobs, SQS messages and the DLQ. |
+| 3. Protect data | Keep the agreed final database snapshot and verify its retention/restore requirements. |
+| 4. Retire compute | Remove the demo EC2 instance when no longer needed; inspect detached EBS volumes and release unused Elastic IPs. |
+| 5. Retire storage and data services | Remove the demo RDS instance and unneeded backups; clean S3 release objects and versions according to the team's retention decision. |
+| 6. Retire integrations | Remove unused queues, Cognito resources, configuration parameters, IAM roles and monitoring resources after checking dependencies. |
+| 7. Verify costs | Review the resource inventory and subsequent billing updates for remaining charges. |
 
-**Cleanup proof:** a dated inventory before and after cleanup, with Region and resource types but no account ID, real IP address, secret, or personal data. The repository currently provides no AWS inventory, so this page cannot claim that cleanup has occurred.
+## Resources to check
+
+The current architecture uses EC2, EBS, Elastic IP, RDS, S3, SQS/DLQ, Cognito, Parameter Store, IAM, CloudWatch and SNS. Check any custom KMS keys or earlier experiments separately. CloudFront, ALB and NAT Gateway are not part of the current design; remove leftovers only if they exist and belong to this project.
+
+Stopping an instance is temporary. RDS can restart automatically after seven days stopped; storage, snapshots and public IPv4 can continue to incur charges. Removing application code alone does not remove AWS resources.
+
+## Completion record
+
+Record which resources were retained or removed, the date and the backup decision. Verify that shared resources remain available to other projects and retain evidence without exposing secrets.
+
+References: [AWS cleanup guidance](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md), [budget controls](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/budgets.md), [RDS runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/rds.md).

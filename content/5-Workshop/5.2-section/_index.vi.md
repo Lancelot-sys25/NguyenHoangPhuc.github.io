@@ -1,24 +1,34 @@
 ---
-title: "Điều kiện tiên quyết"
+title: "Công cụ và điều kiện AWS"
 weight: 2
 chapter: false
 pre: "<b>5.2. </b>"
-
 ---
 
-## Điều kiện tiên quyết
+## Chuẩn bị môi trường
 
-Hoàn thành các quyết định này trước khi tạo tài nguyên đám mây. các [bối cảnh dự án](https://github.com/flwndyy/new-ai-exam-maker/blob/d042e91/docs/context.md) để lại một số giá trị AWS mở để nhóm xác nhận.
+Dự án sử dụng Node.js 22, phiên bản .NET SDK được cố định trong `backend/global.json`, PostgreSQL 16 và AWS CLI v2. Dùng Git quản lý mã nguồn; dùng Docker hoặc PostgreSQL local riêng cho kiểm thử tích hợp dữ liệu. Frontend được xuất tĩnh nên EC2 không cần chạy máy chủ Node.js.
 
-| Khu vực | Quyết định hoặc quyền truy cập bắt buộc |
-|---|---|
-| AWS | Một tài khoản có quyền tạo các dịch vụ theo kế hoạch, Khu vực được chọn và cách theo dõi chi tiêu. Không đưa ID tài khoản hoặc khóa vào báo cáo này. |
-| Ngân sách | Ước tính mức sử dụng EC2, EBS, IPv4 công cộng, RDS, bộ lưu trữ, CloudFront, S3, SQS, CloudWatch, miền và Bedrock trong thời gian chạy dự kiến. Giữ chỗ cho lần thử lại và dự trữ. |
-| Tên miền và TLS | Chọn tên cho ứng dụng CloudFront và nguồn gốc API EC2; quyết định cách thức cấp và gia hạn giấy chứng nhận xuất xứ. |
-| trí tuệ nhân tạo | Chọn mô hình và Khu vực Bedrock, xác nhận quyền truy cập, đồng thời đặt hạn ngạch cũng như giới hạn mã thông báo cho mỗi người dùng và toàn bộ dự án. |
-| Tính toán | Chọn `t3.small` hoặc `t4g.small`; cái sau yêu cầu bản dựng ARM tương thích. Quyết định xem cơ sở hạ tầng sẽ được tạo bằng công cụ IaC hay sổ tay hướng dẫn được ghi lại. |
-| Phát triển | Ghim các chuỗi công cụ .NET 10 và giao diện người dùng, đồng ý với hợp đồng ERD và OpenAPI, đồng thời chỉ sử dụng dữ liệu demo tổng hợp. |
+| Hạng mục | Yêu cầu |
+| --- | --- |
+| AWS | Quyền truy cập tài nguyên dự án tại `ap-southeast-1`, phù hợp với nhiệm vụ thiết lập hoặc kiểm tra. |
+| Máy chủ | Amazon Linux 2023 ARM64 trên EC2 `t4g.small`, Elastic IP và ổ gốc gp3 30 GB. |
+| Cơ sở dữ liệu | RDS PostgreSQL 16, `db.t4g.micro`, Single-AZ và truy cập private. |
+| Tên miền | Hostname trỏ về Elastic IP của EC2; Nginx và Let's Encrypt cung cấp HTTPS. |
+| AI | Quyền gọi inference profile Bedrock đã chọn, hàng đợi SQS, DLQ và cấu hình quota ứng dụng. |
+| Danh tính | Cognito user pool và app client; các vai trò `teacher`, `head`, `admin`; tắt tự đăng ký. |
+| Triển khai | S3 private lưu release, IAM role cho GitHub OIDC và instance role cho EC2. |
 
-Kho lưu trữ lên kế hoạch cho các nhóm Cognito `teacher`, `head`, Và `admin`. Tự đăng ký bị vô hiệu hóa. Do đó, quản trị viên đầu tiên cần có quy trình khởi động một lần được kiểm soát. Cấu hình phiên bản EC2 phải cung cấp quyền AWS; không nên đặt các khóa truy cập tồn tại lâu dài trên phiên bản.
+## Chuẩn bị cấu hình ứng dụng
 
-**Sẵn sàng tiếp tục khi:** nhóm đã ghi lại Khu vực, miền, mô hình, kiến ​​trúc phiên bản, ước tính chi phí, ranh giới quyền và phương pháp triển khai đã chọn. Kho lưu trữ chưa cung cấp các lệnh thiết lập đã được thử nghiệm, vì vậy trang này không cố ý phát minh ra chúng.
+Dùng `docs/api/openapi.yaml` và các migration trong repo làm hợp đồng API và dữ liệu chung. Cấu hình local nằm trong biến môi trường hoặc kho secret của môi trường phát triển. Các dịch vụ trên EC2 nạp cấu hình runtime từ Parameter Store; chọn đúng prefix môi trường trước khi khởi động.
+
+Tài khoản Cognito cần được liên kết với người dùng đang hoạt động trong ứng dụng. Thực hiện quy trình bootstrap quản trị viên trước khi cấp tài khoản cho giáo viên và tổ trưởng.
+
+## Kiểm tra trước khi tiếp tục
+
+Xác nhận tên miền, region, Bedrock profile, IAM role, kết nối dữ liệu và quota. Inference profile toàn cầu của Bedrock có thể xử lý prompt ngoài Singapore; dùng nội dung demo và tránh đưa thông tin cá nhân vào ghi chú sinh câu hỏi.
+
+Khoản 200 USD credit dành cho phát triển và demo. Dự toán cần tính máy chủ, lưu trữ, IPv4 công khai, token AI và phần dự phòng.
+
+Tham khảo: [runbook AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md), [quyền AWS CLI local](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/aws-local-cli.md), [xác thực Cognito](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a3-auth.md).

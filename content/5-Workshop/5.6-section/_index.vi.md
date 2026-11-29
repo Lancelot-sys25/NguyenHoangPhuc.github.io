@@ -1,31 +1,31 @@
 ---
-title: "Xử lý không đồng bộ"
+title: "Xử lý AI với SQS và Bedrock"
 weight: 6
 chapter: false
 pre: "<b>5.6. </b>"
-
 ---
 
-## Xử lý không đồng bộ
+## Sinh câu hỏi bất đồng bộ
 
-### Tại sao yêu cầu AI là một công việc
+API trả về một job thay vì giữ HTTP request chờ Bedrock sinh câu hỏi. Frontend polling trạng thái `Queued`, `Running`, `Succeeded` hoặc `Failed`.
 
-Việc tạo câu hỏi bằng Amazon Bedrock có thể mất nhiều thời gian hơn yêu cầu tương tác và có thể tạm thời không thành công. API được thiết kế để kiểm tra sự cho phép và hạn ngạch của giáo viên, tạo `AIGenerationJob` trong PostgreSQL và gửi ID công việc của nó tới hàng đợi tiêu chuẩn Amazon SQS. Giao diện người dùng thăm dò điểm cuối trạng thái công việc và hiển thị `Queued`, `Running`, `Succeeded`, hoặc `Failed`.
+1. API kiểm quyền người dùng, đầu vào và quota yêu cầu; tạo job trong database rồi gửi ID vào SQS.
+2. Worker claim job bằng cập nhật database có điều kiện và duy trì lease/heartbeat.
+3. Trước mỗi lần gọi model, worker kiểm giới hạn token; ghi nhận token cho sinh câu hỏi, retry và kiểm chứng.
+4. Kết quả được parse và kiểm tra cấu trúc. Câu trùng trong lô hoặc với ngân hàng cùng môn/chương bị loại; job ghi tổng số câu đã loại.
+5. Kiểm chứng đáp án tùy chọn tạo kết quả `Agree`, `Disagree` hoặc `NotChecked` cho dạng câu được hỗ trợ.
+6. Worker lưu câu hỏi nháp và trạng thái hoàn tất job trong cùng transaction, rồi mới xóa message SQS.
 
-Nhân viên đọc hàng đợi, xác nhận công việc, gọi Bedrock, xác thực cấu trúc được trả về và lưu trữ các câu hỏi dưới dạng **Bản nháp**. Kiểm tra cấu trúc có thể phát hiện các tùy chọn trả lời bị thiếu hoặc dữ liệu không đúng định dạng; họ không thể thiết lập tính đúng đắn trong học tập. Giáo viên phải xem xét các câu hỏi AI trước khi gửi chúng và một người được ủy quyền khác phải phê duyệt chúng.
+Kiểm chứng độc lập áp dụng cho trắc nghiệm, đúng/sai và trả lời ngắn. Câu tự luận cần con người đánh giá. Câu hỏi AI vẫn là bản nháp cho đến khi tác giả rà soát và một người có quyền khác phê duyệt.
 
-### Phân phối và phục hồi trùng lặp
+## Giao lại message và phục hồi
 
-Hàng đợi tiêu chuẩn SQS có thể gửi cùng một tin nhắn nhiều lần. Do đó, thiết kế sử dụng ID công việc làm khóa tạm thời. Cập nhật cơ sở dữ liệu có điều kiện yêu cầu một công việc; một khóa duy nhất trên ID công việc và vị trí câu hỏi sẽ ngăn chặn các hàng câu hỏi trùng lặp. Viết câu hỏi và trạng thái thành công của công việc được cam kết trong một giao dịch. Nhân viên chỉ xóa tin nhắn SQS sau lần xác nhận đó.
+SQS Standard có thể giao một message nhiều lần. Cơ chế claim job, kiểm attempt và khóa duy nhất theo job/vị trí câu ngăn việc ghi kết quả lặp. Heartbeat gia hạn lease của job và thời gian ẩn message.
 
-Số lần thử lại bị giới hạn. Có thể thử lại thời gian chờ có thể phục hồi hoặc lỗi điều chỉnh; các tin nhắn vượt quá số lượng nhận được đã định cấu hình sẽ chuyển sang hàng đợi thư chết (DLQ). Kiểm tra định kỳ cũng phải tìm ra những việc làm bị mắc kẹt `Running` sau khi hợp đồng thuê của họ hết hạn và công việc còn lại `Queued` nếu enqueue thất bại. Đây là các biện pháp bảo vệ đã được lên kế hoạch, chứ không phải hành vi của người lao động được triển khai trong kho lưu trữ được xem xét.
+Lỗi tạm thời được retry với backoff có giới hạn. Hàng đợi có chính sách DLQ; worker cũng đánh dấu rõ các lỗi kết thúc xử lý. Tác vụ phục hồi xử lý job đang chạy nhưng hết lease và gửi lại job còn Queued do enqueue chưa thành công.
 
-### Các trường hợp xác minh
+## Kiểm tra
 
-1. Gửi cùng một thông báo công việc hai lần và xác nhận chỉ lưu một bộ câu hỏi.
-2. Dừng công nhân trước và sau khi xác nhận cơ sở dữ liệu; xác minh phục hồi an toàn.
-3. Mô phỏng lỗi Bedrock có thể thử lại và phản hồi không hợp lệ vĩnh viễn.
-4. Vượt quá hạn ngạch ứng dụng và xác nhận API từ chối yêu cầu trước khi xếp hàng.
-5. Xác nhận bản nháp AI không thể được người tạo ra nó phê duyệt hoặc xuất bản mà không được xem xét.
+Thử giao message trùng, dừng worker quanh thời điểm commit, timeout, đầu ra AI sai cấu trúc, hết token và hết lease. Dùng fake model cùng kiểm thử tích hợp PostgreSQL trong repo trước khi tiêu credit Bedrock.
 
-Sử dụng bộ chuyển đổi Bedrock giả trong các thử nghiệm tự động. Ghi lại việc sử dụng mã thông báo cho mọi lệnh gọi mô hình, bao gồm cả số lần thử lại, vì các lệnh gọi lặp lại sẽ ảnh hưởng đến ngân sách demo.
+Tham khảo: [mã nguồn worker](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs), [runbook SQS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/sqs.md), [test worker](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/tests/ExamMaker.Infrastructure.Tests/Ai).

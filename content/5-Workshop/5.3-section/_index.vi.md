@@ -1,29 +1,34 @@
 ---
-title: "Kiến trúc"
+title: "Kiến trúc AWS"
 weight: 3
 chapter: false
 pre: "<b>5.3. </b>"
-
 ---
 
-## Ngành kiến ​​​​trúc
+## Kiến trúc AI Exam Maker
 
-![Kiến trúc AI Exam Maker được đề xuất](/images/5-workshop/ai-exam-maker-architecture.svg)
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16, gồm EC2, Nginx, API, worker, RDS private, SQS, Bedrock và các dịch vụ triển khai.](/images/architecture/ai-exam-maker-aws-numbered.png)
 
-*Kiến trúc được đề xuất từ ​​tài liệu thiết kế của nhóm. Đây không phải là sơ đồ các tài nguyên được triển khai.*
+*Sơ đồ do nhóm dự án cung cấp. Các số định danh thành phần; kết nối thể hiện luồng truy cập, AI và triển khai.*
 
-### Đường dẫn yêu cầu
+## Các luồng kết nối
 
-| Con đường | Luồng kế hoạch |
-|---|---|
-| Trang web | Trình duyệt → CloudFront → nhóm S3 riêng tư thông qua kiểm soát truy cập gốc (OAC). Next.js được xuất tĩnh; mã phía trình duyệt gọi API. |
-| API | Trình duyệt → CloudFront `/api/*` hành vi → Nguồn gốc HTTPS Nginx trên EC2 → API ASP.NET Core → RDS PostgreSQL riêng tư. Bộ nhớ đệm API bị tắt. |
-| Xác thực | Trình duyệt đăng nhập bằng Amazon Cognito bằng Mã ủy quyền với PKCE. API xác thực mã thông báo, sau đó đọc vai trò, bộ phận và trạng thái hoạt động của người dùng từ PostgreSQL. |
-| Thế hệ AI | API → Hàng đợi công việc SQS → Nhân viên .NET trên EC2 → Amazon Bedrock → Câu hỏi nháp trong PostgreSQL. Thư không thành công có thể rơi vào hàng đợi thư chết. |
-| Hoạt động | Hồ sơ phiên bản EC2 cấp quyền truy cập AWS hạn chế; Cửa hàng tham số giữ cấu hình; CloudWatch nhận nhật ký, số liệu và cảnh báo. |
+| Luồng | Cách hoạt động |
+| --- | --- |
+| Website | Trình duyệt truy cập tên miền ứng dụng qua HTTPS; Nginx trên EC2 phục vụ frontend Next.js tĩnh. |
+| API | Trình duyệt gọi cùng tên miền tại `/api/v1/...`; Nginx chuyển tiếp `/api/*` tới API ở cổng loopback 5000. |
+| Đăng nhập | Cognito thực hiện Authorization Code + PKCE; API kiểm access token và đọc quyền người dùng nội bộ từ PostgreSQL. |
+| Job AI | API tạo job và gửi ID vào SQS. Worker claim job, gọi Bedrock, kiểm tra kết quả và lưu câu hỏi nháp. |
+| Dữ liệu | API và worker kết nối RDS PostgreSQL 16 private. Security Group của RDS chỉ nhận cổng 5432 từ Security Group của EC2. |
+| Triển khai | GitHub Actions nhận quyền IAM qua OIDC, tải release lên S3 private và gọi SSM Run Command trên EC2. |
+| Vận hành | Parameter Store cung cấp cấu hình; CloudWatch nhận log/metric và gửi cảnh báo qua SNS. |
 
-Đường cơ sở được đề xuất đặt API và trình xử lý trên cùng một phiên bản EC2 và RDS trong một mạng con riêng tư. Nó cố tình bỏ qua Cân bằng tải ứng dụng, Cổng NAT và Multi-AZ để duy trì trong ngân sách demo. Điều đó khiến cho một phiên bản và một cơ sở dữ liệu duy nhất có khả năng xảy ra lỗi tại Vùng sẵn sàng, do đó, thiết kế phải được đánh giá lại trước khi sử dụng sản xuất.
+## Quyết định về mạng và máy chủ
 
-Xuất tĩnh có nghĩa là giao diện người dùng không thể phụ thuộc vào các tính năng của Next.js yêu cầu máy chủ Next.js đang chạy, chẳng hạn như Hành động của Máy chủ. Dữ liệu kinh doanh động đến từ API .NET.
+Nginx, frontend tĩnh, API và worker dùng chung EC2 `t4g.small` ARM64. RDS sử dụng `db.t4g.micro`, Single-AZ. DB subnet group gồm các private subnet ở hai Availability Zone, còn database instance vẫn chạy Single-AZ.
 
-**Kiểm tra kiến ​​trúc:** xác minh rằng các trang tĩnh đang tải, `/api/*` đạt đến nguồn gốc dự định qua HTTPS mà không lưu vào bộ nhớ đệm các phản hồi riêng tư và không thể truy cập cơ sở dữ liệu từ internet công cộng. Sơ đồ và kiểm tra là mục tiêu, không phải kết quả kiểm tra đã hoàn thành.
+DNS ứng dụng trỏ trực tiếp về Elastic IP. Phương án hiện tại không dùng CloudFront, ALB hay NAT Gateway. S3 lưu gói release thay vì trực tiếp phục vụ frontend công khai.
+
+Hạ tầng lưu trữ ứng dụng nằm tại Singapore. Inference profile toàn cầu của Bedrock có thể định tuyến xử lý AI sang region khác. Một máy EC2 và database Single-AZ phù hợp ngân sách demo nhưng có giới hạn về tính sẵn sàng.
+
+Tham khảo: [kiến trúc dự án](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md), [runbook mạng](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o2-vpc-security-groups.md), [cấu hình Nginx](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/nginx/exammaker.conf.example).

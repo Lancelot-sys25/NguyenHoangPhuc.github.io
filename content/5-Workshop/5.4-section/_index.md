@@ -1,23 +1,31 @@
 ---
-title: "Implementation steps"
+title: "Deployment sequence"
 weight: 4
 chapter: false
 pre: "<b>5.4. </b>"
-
 ---
 
-## Implementation steps
+## Deploy in dependency order
 
-The team task plan divides implementation into foundations, platform setup, features, and demo validation. The sequence below records dependencies without claiming that these steps have been completed.
+Use the repository runbooks and scripts in the sequence below. Resource creation and live verification take place in the team's AWS environment.
 
-| Stage | Planned work | Evidence to capture |
-|---|---|---|
-| 1. Agree on contracts | Confirm the entity model, question and exam state transitions, role matrix, OpenAPI contract, AWS Region, domain, model, and cost estimate. | Reviewed ERD, API contract, architecture decision, and budget calculation. |
-| 2. Prepare AWS foundations | Configure Cognito, VPC, security groups, EC2, private RDS, SQS and DLQ, Parameter Store, CloudFront, and S3. | Sanitized configuration screenshots or IaC output; no account ID, secret, or real user data. |
-| 3. Build the application | Add the .NET API and worker, PostgreSQL migrations, Next.js static frontend, job status UI, question review, exam versions, and exports. | Working local build, migration result, API contract tests, and feature-level tests. |
-| 4. Connect and deploy | Use CI/CD to publish frontend assets and versioned backend releases; configure HTTPS, health checks, and rollback. | Deployment record, reachable HTTPS routes, and a successful health check. |
-| 5. Verify the demo flow | Run teacher → AI draft → review → approved question → submitted exam snapshot → approval → publication → separate exports. | A dated test log with expected and actual results, including negative permission cases. |
+| Stage | Work | Verification |
+| --- | --- | --- |
+| 1. Networking | Create the VPC, public EC2 subnet, private DB subnets, Internet Gateway and security groups. | EC2 allows 80/443; SSH stays closed. RDS accepts 5432 only from EC2. |
+| 2. Host | Launch Amazon Linux ARM64, attach the instance role and Elastic IP, and prepare Nginx/systemd through SSM. | Session Manager connects; API and worker release paths and service units are ready. |
+| 3. Dependencies | Configure Cognito, RDS, SQS/DLQ, Parameter Store, Bedrock access and private S3 release storage. | Run the corresponding verification scripts and confirm required application settings. |
+| 4. Domain and TLS | Point DNS to the Elastic IP, serve the ACME challenge, obtain a Let's Encrypt certificate and enable the HTTPS configuration. | HTTP redirects to HTTPS; certificate and frontend routes are valid. |
+| 5. Application | Build releases, apply database migrations and deploy API, worker and frontend through S3/SSM. | API health and both services are healthy; frontend assets load. |
+| 6. Demo | Sign in, generate and review questions, approve them, submit an exam snapshot, approve/publish and export. | Record expected/actual results, including denied self-review and answer-key access. |
 
-The team should finish the ERD and API contract before building dependent features. Cognito is needed for the real sign-in flow; RDS and SQS are needed for the integrated AI pipeline. Local tests can use a real local PostgreSQL instance and a fake Bedrock adapter without spending demo credit.
+## Application setup
 
-**Documentation rule:** after each stage, add the actual command, configuration, date, and sanitized result to the workshop. Do not treat an unchecked task in `docs/tasks.md` as evidence that a service is running.
+Migrations create the database structure and catalog seed. The initial catalog includes four departments, four subjects and 82 topics. Follow the account bootstrap runbook for the first administrator, then provision application users through the supported administration flow.
+
+The API, Cognito and frontend callback URLs must use the configured environment values. Public frontend configuration is built into the static export; changing those values requires a new frontend build.
+
+## Deployment record
+
+For each stage, retain the source revision, release ID, verification result and any rollback performed. Use the latest setup/verification instructions from the linked runbooks rather than treating a task checkbox as proof of completion.
+
+References: [AWS deployment order](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md), [frontend delivery](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md), [backend delivery](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/cd-backend.md).
