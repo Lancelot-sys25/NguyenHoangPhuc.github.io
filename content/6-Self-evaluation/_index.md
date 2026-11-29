@@ -5,54 +5,48 @@ chapter: false
 pre: "<b>6. </b>"
 ---
 
-## Looking back on my progress
+## My progress through AI Exam Maker
 
-The AWS FCAJ program gave me a chance to work directly with AWS services: deploying resources, configuring them, and checking whether they behaved as expected. I now have a clearer picture of how cloud components fit together. IAM controls access, networking determines how resources connect, compute and data services run applications, and logs and metrics help me understand what happens after deployment.
+The First Cloud AI Journey program helped me connect university subjects such as programming, databases and networking with a team project on AWS. Building **AI Exam Maker** showed me how application rules, identity, data, deployment and monitoring depend on one another.
 
-My worklogs cover cost management, IAM, VPC, EC2, S3, databases, AWS CLI, Lambda, ElastiCache, Grafana, and CloudWatch. I also practiced using tags, Resource Groups, and Service Quotas to organize resources and understand account limits. The most useful part of each lab was seeing the result in the Console or terminal, then working through any errors and comparing the outcome with my original goal.
+My main contribution is in the core backend and review workflows. I also used the worklogs, technical articles and workshop pages to explain what the team built and the reasons behind its architecture.
+
+## My contributions and lessons
+
+| Area | Work and learning |
+| --- | --- |
+| Database foundation | Worked on EF Core/PostgreSQL schema, migrations, constraints and catalog seed: four departments, four subjects and 82 topics. I learned to protect data consistency in both application code and the database. |
+| Authentication | Worked with Cognito access-token validation and internal user lookup. The sign-in checks included an active account receiving access and a disabled account being rejected. |
+| User administration | Worked on administrator endpoints, Cognito synchronization and reconciliation. I learned why partial failures, compensation and concurrent changes require careful handling. |
+| Question and exam workflows | Developed my understanding of department/ownership permissions, denied self-review, exam versions and snapshots. These rules keep approved content traceable. |
+| Review and documentation | Used pull-request feedback, tests and project documentation to check behavior and explain changes. Updated the report to match the team's EC2/Nginx and S3/SSM deployment approach. |
+
+The frontend, AI pipeline and AWS operations are shared team work with assigned owners. Understanding those components helped me integrate my backend work and communicate dependencies.
 
 ## What I did well
 
-### Practicing and checking the results
+I became more careful about checking behavior beyond the successful request. For example, authentication also needs inactive-user checks; user synchronization needs a recovery path when Cognito and PostgreSQL do not complete together; an exam needs a stable snapshot after submission.
 
-I tried to complete each lab as a full sequence rather than stopping as soon as a resource was created. After configuring something, I checked its status, read any errors, and inspected the output. In my CloudWatch lab, for example, I checked the application log on EC2 and then queried the same data in CloudWatch Logs Insights. For Service Quotas, I compared the request form, request history, and AWS Support response before describing the result.
-
-This taught me that a success message does not always prove the entire workflow is complete. Creating a metric filter does not prove an email alert was delivered. An approved quota request still needs a follow-up check to confirm the new limit has taken effect.
-
-### Using several sources to troubleshoot
-
-I used the AWS Console, AWS CLI, Linux terminal, and technical documentation to compare what each tool showed. When an S3 download failed because a bucket or object could not be found, I checked the path and source before trying again. I became more careful about reading the actual error message instead of changing settings at random.
-
-I also learned to pay attention to Region, resource names, permissions, and time ranges. Choosing the wrong Region can make an instance appear to be missing; selecting the wrong log group or time window can make a query return nothing.
-
-### Documenting what I learned
-
-Writing weekly worklogs helped me turn each exercise into a clear account of its goal, steps, results, and lessons. I practiced choosing useful evidence, explaining what each screenshot shows, and avoiding claims that the evidence cannot support. This also helped me explain technical concepts in language others can follow.
+I also improved how I handle feedback. Reviewing permissions, transaction boundaries and failure cases taught me to explain a concrete problem, make a focused change and verify the result. Writing the report helped me distinguish implemented code from evidence of a working AWS deployment.
 
 ## What I need to improve
 
-### Connecting services into complete systems
+- **End-to-end troubleshooting:** trace a failure across Nginx, the API, PostgreSQL, SQS and the worker more quickly.
+- **Failure and concurrency testing:** design realistic cases for timeouts, retries, conflicting changes and uncertain transaction outcomes.
+- **Deployment and recovery:** gain more hands-on experience with release verification, rollback and database restoration.
+- **Technical communication:** explain architecture and test results clearly in both English and Vietnamese.
+- **Work planning:** identify dependencies earlier and record progress while doing the work.
 
-I have practiced many individual services, but I need more experience designing a complete path from networking and access control through applications, data, monitoring, and recovery. I want to be able to explain why I chose a service, what alternatives I considered, how much it might cost, and how I would test it against real requirements.
+## My next steps
 
-### Troubleshooting more systematically
-
-I can follow lab instructions and resolve familiar errors, but new issues across several layers still take me longer to diagnose. I plan to use a consistent approach: confirm the symptoms, narrow down the affected component, inspect logs or events, make one small change, and test again. For networking labs, I need more practice with packet flow, routing, and security rules before making configuration changes.
-
-### Recording evidence closer to the work
-
-Some screenshots were captured at a different time from the week I later documented. That made it harder to describe progress precisely. I will record the date, Region, important commands or settings, and test results as I work. I will also separate completed tasks from observations that still need confirmation.
-
-## My development plan
-
-1. **Learn through complete workflows:** build a small application and map the path from user request to application, data, logs, and alerts on AWS.
-2. **Define checks before changing settings:** decide what success should look like and how to detect errors or missing permissions.
-3. **Improve automation:** use the CLI and configuration files to make lab environments easier to reproduce.
-4. **Watch cost and security:** review Region, quotas, running resources, IAM permissions, and sensitive data before ending a lab.
-5. **Keep better notes:** update worklogs soon after each exercise and explain the limits of the evidence.
+1. Complete and record the integrated demo from sign-in to question review, exam approval and export.
+2. Verify denied access as carefully as successful workflows, especially self-review and answer-key permissions.
+3. Practice rollback and restore checks with the team and document their results.
+4. Keep source code, architecture diagrams and the report consistent after changes.
+5. Continue learning AWS, backend engineering and automated testing through small, reproducible tasks.
 
 ## Overall assessment
 
-I have become more confident using AWS services, reading results in the Console, and presenting what I did. I am also more willing to investigate errors and verify an outcome instead of simply completing a list of steps. Completing labs is still different from designing or operating a production system independently, so I need to deepen my fundamentals and practice connecting services in larger solutions.
+I am more confident working with backend rules, database design and AWS identity integration. I still need more experience operating a complete system, particularly under failure and recovery conditions. My goal is to deliver changes that I can explain, test and maintain together with the team.
 
-My goal is to move from **following the steps** to **understanding why each step matters, how to check it, and how to explain my choices**. I will keep practicing, document my work honestly, and use feedback to improve.
+Related work: [AI Exam Maker repository](https://github.com/flwndyy/new-ai-exam-maker), [workshop](../5-workshop/) and [technical articles](../3-blogsposted/).

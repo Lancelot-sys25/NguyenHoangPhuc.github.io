@@ -5,54 +5,48 @@ chapter: false
 pre: "<b>6. </b>"
 ---
 
-## Nhìn lại sự tiến bộ của tôi
+## Sự tiến bộ của mình qua dự án AI Exam Maker
 
-Chương trình AWS FCAJ đã cho tôi cơ hội làm việc trực tiếp với các dịch vụ AWS: triển khai tài nguyên, đặt cấu hình và kiểm tra xem chúng có hoạt động như mong đợi hay không. Bây giờ tôi đã có được bức tranh rõ ràng hơn về cách các thành phần đám mây khớp với nhau. IAM kiểm soát quyền truy cập, kết nối mạng xác định cách các tài nguyên kết nối, điện toán và dịch vụ dữ liệu chạy ứng dụng, đồng thời nhật ký và số liệu giúp tôi hiểu điều gì xảy ra sau khi triển khai.
+Chương trình First Cloud AI Journey giúp mình kết nối kiến thức lập trình, cơ sở dữ liệu và mạng ở trường với một dự án nhóm trên AWS. Khi làm **AI Exam Maker**, mình hiểu rõ hơn sự phụ thuộc giữa nghiệp vụ ứng dụng, danh tính người dùng, dữ liệu, triển khai và giám sát.
 
-Nhật ký công việc của tôi bao gồm quản lý chi phí, IAM, VPC, EC2, S3, cơ sở dữ liệu, AWS CLI, Lambda, ElastiCache, Grafana và CloudWatch. Tôi cũng đã thực hành sử dụng thẻ, Nhóm tài nguyên và Hạn ngạch dịch vụ để sắp xếp tài nguyên và hiểu giới hạn tài khoản. Phần hữu ích nhất của mỗi phòng thí nghiệm là xem kết quả trong Bảng điều khiển hoặc thiết bị đầu cuối, sau đó xử lý mọi lỗi và so sánh kết quả với mục tiêu ban đầu của tôi.
+Phần mình tập trung là backend lõi và quy trình duyệt. Bên cạnh đó, mình dùng worklog, bài viết kỹ thuật và workshop để trình bày công việc của nhóm cùng lý do lựa chọn kiến trúc.
 
-## Những gì tôi đã làm tốt
+## Đóng góp và kiến thức tích lũy
 
-### Thực hành và kiểm tra kết quả
+| Nội dung | Công việc và bài học |
+| --- | --- |
+| Nền tảng dữ liệu | Tham gia xây dựng schema EF Core/PostgreSQL, migration, ràng buộc và seed bốn tổ, bốn môn, 82 chương. Mình học cách bảo vệ tính nhất quán ở cả code ứng dụng và database. |
+| Xác thực | Làm việc với kiểm access token Cognito và tra cứu người dùng nội bộ. Kiểm tra đăng nhập bao gồm tài khoản hoạt động được truy cập và tài khoản bị khóa bị từ chối. |
+| Quản trị người dùng | Làm các endpoint quản trị, đồng bộ Cognito và đối soát. Mình hiểu vì sao lỗi một phần, thao tác bù trừ và cập nhật đồng thời cần được xử lý cẩn thận. |
+| Quy trình câu hỏi và đề thi | Hiểu sâu hơn về quyền theo tổ/chủ sở hữu, chặn tự duyệt, phiên bản đề và snapshot. Những quy tắc này giúp truy vết nội dung đã phê duyệt. |
+| Review và tài liệu | Dựa vào phản hồi pull request, test và tài liệu dự án để kiểm tra hành vi và giải thích thay đổi. Cập nhật báo cáo theo phương án EC2/Nginx và S3/SSM của nhóm. |
 
-Tôi đã cố gắng hoàn thành từng phòng thí nghiệm theo một trình tự đầy đủ thay vì dừng lại ngay khi tài nguyên được tạo. Sau khi định cấu hình thứ gì đó, tôi kiểm tra trạng thái của nó, đọc bất kỳ lỗi nào và kiểm tra đầu ra. Ví dụ: trong phòng thí nghiệm CloudWatch của tôi, tôi đã kiểm tra nhật ký ứng dụng trên EC2 rồi truy vấn dữ liệu tương tự trong CloudWatch Logs Insights. Đối với Định mức dịch vụ, tôi đã so sánh biểu mẫu yêu cầu, lịch sử yêu cầu và phản hồi của AWS Support trước khi mô tả kết quả.
+Frontend, pipeline AI và vận hành AWS là công việc chung có thành viên phụ trách. Việc tìm hiểu các thành phần đó giúp mình tích hợp backend và trao đổi rõ hơn về các phần phụ thuộc.
 
-Điều này dạy tôi rằng thông báo thành công không phải lúc nào cũng chứng tỏ toàn bộ quy trình làm việc đã hoàn tất. Việc tạo bộ lọc số liệu không chứng tỏ cảnh báo qua email đã được gửi. Yêu cầu hạn ngạch đã được phê duyệt vẫn cần kiểm tra tiếp theo để xác nhận giới hạn mới đã có hiệu lực.
+## Những điểm mình làm tốt
 
-### Sử dụng nhiều nguồn để khắc phục sự cố
+Mình đã chú ý hơn đến việc kiểm tra hành vi ngoài trường hợp request thành công. Ví dụ, xác thực cần kiểm tài khoản bị khóa; đồng bộ người dùng cần đường phục hồi khi Cognito và PostgreSQL không hoàn tất cùng nhau; phiên bản đề cần snapshot ổn định sau khi gửi duyệt.
 
-Tôi đã sử dụng Bảng điều khiển AWS, AWS CLI, thiết bị đầu cuối Linux và tài liệu kỹ thuật để so sánh những gì mỗi công cụ hiển thị. Khi tải xuống S3 không thành công do không tìm thấy nhóm hoặc đối tượng, tôi đã kiểm tra đường dẫn và nguồn trước khi thử lại. Tôi trở nên cẩn thận hơn khi đọc thông báo lỗi thực tế thay vì thay đổi cài đặt một cách ngẫu nhiên.
+Mình cũng tiến bộ trong cách tiếp nhận phản hồi. Review về phân quyền, phạm vi transaction và tình huống lỗi giúp mình biết mô tả vấn đề cụ thể, sửa đúng phần và kiểm tra kết quả. Viết báo cáo giúp mình phân biệt mã nguồn đã triển khai với bằng chứng hệ thống thực sự chạy trên AWS.
 
-Tôi cũng học cách chú ý đến Khu vực, tên tài nguyên, quyền và phạm vi thời gian. Việc chọn sai Khu vực có thể khiến một phiên bản dường như bị thiếu; việc chọn sai nhóm nhật ký hoặc khoảng thời gian có thể khiến truy vấn không trả về kết quả gì.
+## Những điểm cần cải thiện
 
-### Ghi lại những gì tôi đã học được
+- **Chẩn đoán xuyên suốt hệ thống:** xác định lỗi qua Nginx, API, PostgreSQL, SQS và worker nhanh hơn.
+- **Kiểm thử lỗi và đồng thời:** xây dựng tình huống thực tế cho timeout, retry, cập nhật xung đột và kết quả transaction chưa rõ.
+- **Triển khai và phục hồi:** thực hành thêm kiểm tra release, rollback và khôi phục database.
+- **Trình bày kỹ thuật:** giải thích kiến trúc và kết quả test rõ ràng bằng tiếng Việt lẫn tiếng Anh.
+- **Lập kế hoạch:** nhận diện phần phụ thuộc sớm và ghi nhận tiến độ ngay trong lúc thực hiện.
 
-Viết nhật ký công việc hàng tuần đã giúp tôi biến mỗi bài tập thành một bản tường trình rõ ràng về mục tiêu, các bước, kết quả và bài học của nó. Tôi đã thực hành lựa chọn bằng chứng hữu ích, giải thích nội dung mà mỗi ảnh chụp màn hình hiển thị và tránh những tuyên bố mà bằng chứng đó không thể chứng minh được. Điều này cũng giúp tôi giải thích các khái niệm kỹ thuật bằng ngôn ngữ mà người khác có thể làm theo.
+## Kế hoạch tiếp theo
 
-## Những gì tôi cần cải thiện
+1. Hoàn thiện và ghi lại demo tích hợp từ đăng nhập đến rà soát câu hỏi, duyệt đề và xuất đề.
+2. Kiểm tra các trường hợp bị từ chối quyền kỹ như luồng thành công, đặc biệt là tự duyệt và quyền xem đáp án.
+3. Thực hành rollback và restore cùng nhóm, ghi lại kết quả.
+4. Giữ mã nguồn, sơ đồ kiến trúc và báo cáo thống nhất sau mỗi thay đổi.
+5. Tiếp tục học AWS, backend và kiểm thử tự động qua các công việc nhỏ có thể tái hiện.
 
-### Kết nối dịch vụ thành hệ thống hoàn chỉnh
+## Đánh giá chung
 
-Tôi đã thực hành nhiều dịch vụ riêng lẻ, nhưng tôi cần thêm kinh nghiệm thiết kế một đường dẫn hoàn chỉnh từ kết nối mạng và kiểm soát truy cập thông qua các ứng dụng, dữ liệu, giám sát và phục hồi. Tôi muốn có thể giải thích lý do tại sao tôi chọn một dịch vụ, những lựa chọn thay thế mà tôi đã cân nhắc, chi phí có thể là bao nhiêu và cách tôi sẽ kiểm tra dịch vụ đó theo yêu cầu thực tế.
+Mình tự tin hơn khi làm nghiệp vụ backend, thiết kế dữ liệu và tích hợp danh tính AWS. Mình vẫn cần thêm kinh nghiệm vận hành một hệ thống hoàn chỉnh, nhất là khi xảy ra lỗi và cần phục hồi. Mục tiêu của mình là tạo ra thay đổi mà bản thân có thể giải thích, kiểm thử và cùng nhóm bảo trì.
 
-### Khắc phục sự cố một cách có hệ thống hơn
-
-Tôi có thể làm theo hướng dẫn trong phòng thí nghiệm và giải quyết các lỗi quen thuộc nhưng các vấn đề mới trên nhiều lớp vẫn khiến tôi mất nhiều thời gian hơn để chẩn đoán. Tôi dự định sử dụng một phương pháp nhất quán: xác nhận các triệu chứng, thu hẹp thành phần bị ảnh hưởng, kiểm tra nhật ký hoặc sự kiện, thực hiện một thay đổi nhỏ và kiểm tra lại. Đối với các phòng thí nghiệm mạng, tôi cần thực hành nhiều hơn với các quy tắc bảo mật, định tuyến và luồng gói trước khi thực hiện thay đổi cấu hình.
-
-### Ghi lại bằng chứng gần hơn với công việc
-
-Một số ảnh chụp màn hình được chụp vào một thời điểm khác với tuần mà tôi ghi lại sau đó. Điều đó khiến việc mô tả sự tiến bộ một cách chính xác trở nên khó khăn hơn. Tôi sẽ ghi lại ngày, Vùng, các lệnh hoặc cài đặt quan trọng và kết quả kiểm tra khi tôi làm việc. Tôi cũng sẽ tách biệt các nhiệm vụ đã hoàn thành khỏi những quan sát vẫn cần xác nhận.
-
-## Kế hoạch phát triển của tôi
-
-1. **Tìm hiểu thông qua quy trình làm việc hoàn chỉnh:** xây dựng một ứng dụng nhỏ và ánh xạ đường dẫn từ yêu cầu của người dùng đến ứng dụng, dữ liệu, nhật ký và cảnh báo trên AWS.
-2. **Xác định các bước kiểm tra trước khi thay đổi cài đặt:** quyết định thành công sẽ như thế nào và cách phát hiện lỗi hoặc thiếu quyền.
-3. **Cải thiện khả năng tự động hóa:** sử dụng CLI và các tệp cấu hình để giúp tái tạo môi trường phòng thí nghiệm dễ dàng hơn.
-4. **Theo dõi chi phí và bảo mật:** xem xét Khu vực, hạn ngạch, tài nguyên đang chạy, quyền IAM và dữ liệu nhạy cảm trước khi kết thúc phòng thí nghiệm.
-5. **Ghi chú tốt hơn:** cập nhật nhật ký công việc ngay sau mỗi bài tập và giải thích các giới hạn của bằng chứng.
-
-## Đánh giá tổng thể
-
-Tôi đã trở nên tự tin hơn khi sử dụng các dịch vụ AWS, đọc kết quả trong Bảng điều khiển và trình bày những gì mình đã làm. Tôi cũng sẵn sàng điều tra các lỗi và xác minh kết quả thay vì chỉ hoàn thành danh sách các bước. Hoàn thiện phòng thí nghiệm vẫn khác với việc thiết kế hoặc vận hành hệ thống sản xuất một cách độc lập, vì vậy tôi cần đào sâu các nguyên tắc cơ bản của mình và thực hành kết nối các dịch vụ trong các giải pháp lớn hơn.
-
-Mục tiêu của tôi là chuyển từ **làm theo các bước** sang **hiểu lý do tại sao mỗi bước lại quan trọng, cách kiểm tra bước đó và cách giải thích các lựa chọn của tôi**. Tôi sẽ tiếp tục thực hành, ghi lại công việc của mình một cách trung thực và sử dụng phản hồi để cải thiện.
+Công việc liên quan: [repository AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker), [workshop](../5-workshop/) và [bài viết kỹ thuật](../3-blogsposted/).
