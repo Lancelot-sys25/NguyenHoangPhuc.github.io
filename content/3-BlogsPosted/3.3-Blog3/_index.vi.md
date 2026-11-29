@@ -1,5 +1,5 @@
 ---
-title: "Blog 3: Khi CloudFront chưa thể sử dụng"
+title: "Blog 3"
 weight: 3
 chapter: false
 pre: "<b>3.3. </b>"
