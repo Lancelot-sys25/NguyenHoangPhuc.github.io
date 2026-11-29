@@ -3,7 +3,6 @@ title: "Testing and operations"
 weight: 9
 chapter: false
 pre: "<b>5.9. </b>"
-aliases: ["/vi/5-workshop/5.9-section/"]
 
 ---
 

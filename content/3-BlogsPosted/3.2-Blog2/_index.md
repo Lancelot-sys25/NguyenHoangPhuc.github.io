@@ -3,7 +3,6 @@ title: "Blog 2: Introducing AI Exam Maker"
 weight: 2
 chapter: false
 pre: "<b>3.2. </b>"
-aliases: ["/vi/3-blogsposted/3.2-blog2/"]
 ---
 
 # Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS

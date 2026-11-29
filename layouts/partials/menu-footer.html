@@ -1,2 +1,2 @@
-<p><b>Last updated</b><br><span style="color:#ff9900">{{ now.Format "02-01-2006" }}</span></p>
-<p><b>Team</b><br><a href="https://www.facebook.com/groups/awsstudygroupfcj" style="color:#ff9900">First Cloud AI Journey</a></p>
+<p><b>{{ if eq .Site.Language.Lang "vi" }}Cập nhật lần cuối{{ else }}Last updated{{ end }}</b><br><span style="color:#ff9900">{{ now.Format "02-01-2006" }}</span></p>
+<p><b>{{ if eq .Site.Language.Lang "vi" }}Nhóm{{ else }}Team{{ end }}</b><br><a href="https://www.facebook.com/groups/awsstudygroupfcj" style="color:#ff9900">First Cloud AI Journey</a></p>

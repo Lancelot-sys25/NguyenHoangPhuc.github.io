@@ -3,7 +3,6 @@ title: "Architecture"
 weight: 3
 chapter: false
 pre: "<b>5.3. </b>"
-aliases: ["/vi/5-workshop/5.3-section/"]
 
 ---
 

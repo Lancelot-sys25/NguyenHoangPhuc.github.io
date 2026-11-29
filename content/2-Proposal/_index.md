@@ -4,8 +4,6 @@ date: 2026-11-28
 weight: 2
 chapter: false
 pre: "<b>2. </b>"
-aliases:
-  - "/vi/2-proposal/"
 ---
 
 # AI EXAM MAKER – AI-Assisted Question Generation and Exam Management Platform

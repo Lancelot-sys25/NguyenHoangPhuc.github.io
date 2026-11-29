@@ -3,7 +3,6 @@ title: "Asynchronous processing"
 weight: 6
 chapter: false
 pre: "<b>5.6. </b>"
-aliases: ["/vi/5-workshop/5.6-section/"]
 
 ---
 

@@ -3,7 +3,6 @@ title: "CDN and Security"
 weight: 7
 chapter: false
 pre: "<b>5.7. </b>"
-aliases: ["/vi/5-workshop/5.7-section/"]
 
 ---
 

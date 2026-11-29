@@ -19,12 +19,26 @@ custom_css = ["css/report.css"]
 title = "AWS Internship Report"
 weight = 1
 languageName = "English"
+languageCode = "en"
 [[languages.en.menu.shortcuts]]
 name = "AWS Study Group - Blog"
 url = "https://awsstudygroup.com"
 weight = 10
 [[languages.en.menu.shortcuts]]
 name = "AWS Study Group - Facebook Group"
+url = "https://www.facebook.com/groups/awsstudygroupfcj"
+weight = 20
+[languages.vi]
+title = "Báo cáo thực tập AWS"
+weight = 2
+languageName = "Tiếng Việt"
+languageCode = "vi"
+[[languages.vi.menu.shortcuts]]
+name = "AWS Study Group - Blog"
+url = "https://awsstudygroup.com"
+weight = 10
+[[languages.vi.menu.shortcuts]]
+name = "AWS Study Group - Nhóm Facebook"
 url = "https://www.facebook.com/groups/awsstudygroupfcj"
 weight = 20
 [markup.goldmark.renderer]

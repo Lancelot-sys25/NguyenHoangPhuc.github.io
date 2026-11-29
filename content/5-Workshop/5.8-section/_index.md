@@ -3,7 +3,6 @@ title: "CI/CD"
 weight: 8
 chapter: false
 pre: "<b>5.8. </b>"
-aliases: ["/vi/5-workshop/5.8-section/"]
 
 ---
 

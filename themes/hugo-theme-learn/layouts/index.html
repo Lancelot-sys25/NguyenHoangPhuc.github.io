@@ -1,7 +1,7 @@
 {{ partial "header.html" . }}
 <span id="sidebar-toggle-span">
   <a href="#" id="sidebar-toggle" data-sidebar-toggle=""
-    ><i class="fas fa-bars"></i> navigation</a
+    ><i class="fas fa-bars"></i> {{ if eq .Site.Language.Lang "vi" }}điều hướng{{ else }}navigation{{ end }}</a
   >
 </span>
 
