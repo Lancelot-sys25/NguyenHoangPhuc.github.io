@@ -31,7 +31,7 @@ Parameter Store holds the live **RDS endpoint & password (`5.5`)**, **SQS queue 
   * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
   * *Tier:* `Standard` (up to 10,000 parameters, ≤ 4 KB each, **\$0**)
 
-![Create parameter /exammaker/dev/Bedrock/ModelId on Standard Tier]({{< relurl "images/bao-workshop/5-Workshop/5.5-SSM-Parameter-Store/11.png" >}})
+![Create parameter /exammaker/dev/Bedrock/ModelId on Standard Tier]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/01-create-parameter-exammaker-dev-bedrock-modelid-on-standard-tier.png" >}})
 
 #### Step 2: Select Parameter Type & Value for `/exammaker/dev/Bedrock/ModelId`
 
@@ -40,7 +40,7 @@ Parameter Store holds the live **RDS endpoint & password (`5.5`)**, **SQS queue 
 * *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (switch seamlessly to `global.anthropic.claude-sonnet-4-6` for live demos without code changes).
 * Click **Create parameter**.
 
-![Configure String type and Bedrock ModelId value]({{< relurl "images/bao-workshop/5-Workshop/5.5-SSM-Parameter-Store/11.2.png" >}})
+![Configure String type and Bedrock ModelId value]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/02-configure-string-type-and-bedrock-modelid-value.png" >}})
 
 ---
 
@@ -64,7 +64,7 @@ The platform standardizes exactly **33 parameters** across **2 isolated security
 | **CloudWatch (`5.11`)** | `/exammaker/dev/CloudWatch/{LogGroupName,MetricNamespace}` | `2` | `String` | `/exammaker/dev/app` and `ExamMaker/Dev` |
 | **Ops Secrets (Isolated)** | `/exammaker-ops/dev/Rds/MasterPassword`<br>`/exammaker-ops/dev/Origin/VerifySecret` | `2` | **`SecureString`** | Master DB password and ops secret isolated outside EC2 runtime role |
 
-![Verify parameters in SSM Parameter Store]({{< relurl "images/bao-workshop/5-Workshop/5.5-SSM-Parameter-Store/12.png" >}})
+![Verify parameters in SSM Parameter Store]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/03-verify-parameters-in-ssm-parameter-store.png" >}})
 
 ---
 
@@ -105,3 +105,6 @@ aws ssm get-parameters-by-path \
 For AWS managed key `alias/aws/ssm`, the default key policy grants Decrypt capability to principals in the same account; parameter reads remain subject to SSM/IAM permissions and explicit denies. The runtime example therefore does not need a separate `kms:Decrypt` statement just for this default key. If migrating to a customer managed key, grant `kms:Decrypt` on that exact key ARN and verify its key policy; do not grant all-key access. See [AWS Parameter Store permission documentation](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html).
 
 At revision `27c2ce7`, setup/verification scripts still create or check `Origin/VerifySecret`; this Workshop keeps the 33-parameter inventory aligned with code instead of silently claiming 32. To retire the key: update setup, verification, runbook and inventory in the application repository; rerun checks to establish no remaining dependency; only then should an operator delete the AWS parameter. The resulting inventory would be 31 application + 1 ops (32 total, 30 String + 2 SecureString). Secret deletion and application-repository changes were not performed in this website edit.
+
+
+**Legacy secret retirement tracking:** the AWS account operator owns this task. Completion deadline: before final acceptance, after updating and testing setup/verification in the application repository. Actual deletion date: unconfirmed. Do not claim a 32-parameter inventory while scripts still require this key; this note is not deletion evidence.

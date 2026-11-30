@@ -21,7 +21,7 @@ Khi chỉ dừng tạm thời (`Stop temporarily`) đối với **Amazon RDS (`e
 
 ---
 
-#### Bước 1: Làm rỗng và xóa 2 S3 Artifact Buckets (Đã tạo ở Mục 5.4 & 5.10)
+#### Bước 1: Làm rỗng và xóa 2 S3 Artifact Buckets (Tạo ở Mục 5.4; sử dụng ở Mục 5.10)
 
 Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bên trong, vì vậy cần làm rỗng (`Empty`) trước khi xóa (`Delete`):
 
@@ -30,7 +30,7 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bê
 3. Bấm nút **Empty** `(3)` → nhập cụm từ xác nhận `permanently delete` để xóa toàn bộ object và version bên trong.
 4. Quay lại danh sách, chọn lại từng bucket và bấm **Delete** `(4)` để xóa hoàn toàn.
 
-![Làm rỗng và xóa các S3 Buckets]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/01-s3-empty-delete.png" >}})
+![Làm rỗng và xóa các S3 Buckets]({{< relurl "images/workshop-evidence/5.14-cleanup/01-empty-and-delete-s3-buckets.png" >}})
 
 ---
 
@@ -40,7 +40,7 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bê
 2. Chọn instance **`exammaker-dev-pg`** (`PostgreSQL 16.13`, `db.t4g.micro`) `(2)` *(Lưu ý: nếu trước buổi demo đã bật `Deletion protection`, bấm **Modify** → bỏ chọn *Enable deletion protection* → chọn *Apply immediately* trước khi xóa)*.
 3. Bấm **Actions** `(3)` → chọn **Delete** `(4)`.
 
-![Chọn xóa cơ sở dữ liệu Amazon RDS PostgreSQL]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/02-rds-select-delete.png" >}})
+![Chọn xóa cơ sở dữ liệu Amazon RDS PostgreSQL]({{< relurl "images/workshop-evidence/5.14-cleanup/02-select-delete-on-amazon-rds-postgresql.png" >}})
 
 4. Tại hộp thoại xác nhận **Delete exammaker-dev-pg instance**:
    - **Bỏ chọn (uncheck)** ô `Create final snapshot` (tránh phát sinh phí lưu trữ snapshot \$0.095/GB-tháng).
@@ -48,7 +48,7 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bê
    - Gõ cụm từ xác nhận `delete me` vào ô trống và bấm nút **Delete**.
 5. Sau khi instance `exammaker-dev-pg` đã bị xóa hoàn toàn, vào menu trái **Subnet groups**, chọn **`exammaker-dev-db-subnets`** và bấm **Delete** (để giải phóng liên kết với 2 Private Subnets trước khi xóa VPC ở Bước 5).
 
-![Xác nhận xóa RDS exammaker-dev-pg không giữ snapshot và backup]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/03-rds-confirm-delete.png" >}})
+![Xác nhận xóa RDS exammaker-dev-pg không giữ snapshot và backup]({{< relurl "images/workshop-evidence/5.14-cleanup/03-confirm-rds-deletion-without-final-snapshot-or-automated-backups.png" >}})
 
 {{% notice warning %}}
 **Lưu ý kiểm tra bổ sung (Manual Snapshots):** Các bản sao lưu thủ công (*Manual Snapshots* tạo trước khi chạy migration lớn hoặc khi diễn tập khôi phục) **không tự động mất đi** khi xóa DB instance. Sau bước trên, vào menu trái **Snapshots → tab Manual**, kiểm tra nếu còn tồn đọng bản snapshot cũ nào của dự án thì chọn **Actions → Delete snapshot** để xóa sạch.
@@ -62,11 +62,11 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bê
 2. Tick chọn máy chủ **`aem-exammaker-ec2`** (`t4g.small`, `<EC2_INSTANCE_ID>`) `(2)`.
 3. Bấm **Instance state** (kế bên nút **Actions**) `(3)` → chọn **Terminate (delete) instance** `(4)`.
 
-![Chọn Terminate máy chủ EC2 aem-exammaker-ec2]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/04-ec2-select-terminate.png" >}})
+![Chọn Terminate máy chủ EC2 aem-exammaker-ec2]({{< relurl "images/workshop-evidence/5.14-cleanup/04-select-terminate-on-ec2-instance-aem-exammaker-ec2.png" >}})
 
 4. Tại hộp thoại xác nhận **Terminate (delete) instance**, kiểm tra trạng thái `Termination protection: Disabled` cùng thông báo mặc định ổ đĩa gốc EBS (`30 GiB gp3`, `<EBS_VOLUME_ID>`) sẽ tự động xóa kèm theo máy chủ, sau đó bấm **Terminate (delete)**.
 
-![Xác nhận Terminate máy chủ EC2 kèm ổ đĩa gốc EBS]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/05-ec2-confirm-terminate.png" >}})
+![Xác nhận Terminate máy chủ EC2 kèm ổ đĩa gốc EBS]({{< relurl "images/workshop-evidence/5.14-cleanup/05-confirm-ec2-termination-along-with-root-ebs-volume.png" >}})
 
 {{% notice warning %}}
 **Lưu ý kiểm tra bổ sung (Ổ cứng EBS rời — Unattached Volumes):** Sau khi máy chủ EC2 đã chuyển hẳn sang trạng thái `Terminated`, vào menu trái **Elastic Block Store → Volumes**, lọc trạng thái `Volume state = Available` (các ổ đĩa nằm rời không gắn vào máy nào). Nếu còn sót ổ đĩa `Available` nào, chọn **Actions → Delete volume** để tránh bị tính phí lưu trữ \$0.096/GB-tháng.
@@ -82,7 +82,7 @@ AWS thu phí **\$0.005/giờ (~\$3.65/tháng)** đối với mọi địa chỉ 
 2. Tick chọn địa chỉ **`aem-exammaker-eip`** (`<ELASTIC_IP>`) của dự án `(2)` *(đảm bảo thực hiện sau khi EC2 đã chuyển hẳn sang `Terminated`, hoặc chọn **Actions → Disassociate Elastic IP address** trước)*.
 3. Bấm **Actions** `(3)` → chọn **Release Elastic IP addresses** `(4)` → bấm **Release** để trả lại địa chỉ IP cho AWS.
 
-![Giải phóng địa chỉ tĩnh Elastic IP aem-exammaker-eip]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/06-eip-release.png" >}})
+![Giải phóng địa chỉ tĩnh Elastic IP aem-exammaker-eip]({{< relurl "images/workshop-evidence/5.14-cleanup/06-release-elastic-ip-aem-exammaker-eip.png" >}})
 
 ---
 
@@ -92,7 +92,7 @@ AWS thu phí **\$0.005/giờ (~\$3.65/tháng)** đối với mọi địa chỉ 
    - Kiểm tra mục **EC2 → Load Balancing → Load Balancers** đảm bảo danh sách trống (`0 load balancers`).
    - Kiểm tra mục **VPC → NAT gateways** đảm bảo danh sách trống (`0 NAT gateways` — tuân thủ kiến trúc tiết kiệm ngân sách \$200).
 
-![Xác nhận danh sách Load Balancers trống]({{< relurl "images/bao-workshop/5-Workshop/5.9-Cleanup/07-lb-nat-audit.png" >}})
+![Xác nhận danh sách Load Balancers trống]({{< relurl "images/workshop-evidence/5.14-cleanup/07-verify-zero-load-balancers-in-ap-southeast-1.png" >}})
 
 2. **Dọn dẹp triệt để các dịch vụ cấu hình, định danh, mạng & giám sát còn lại (khớp 100% từ Mục 5.3 đến 5.12):**
    - **Amazon CloudWatch & SNS (Mục 5.11):** xóa 10 Alarms `exammaker-dev-*`, xóa Log Group `/exammaker/dev/app` (kèm 4 Metric Filters) và xóa SNS Topic `exammaker-dev-alerts`.

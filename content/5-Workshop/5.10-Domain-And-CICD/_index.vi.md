@@ -15,9 +15,9 @@ Sau khi đã có **GitHub OIDC & 2 S3 Artifact Buckets (`5.4`)**, **RDS (`5.5`)*
 
 | Hạng mục | Cấu hình thực tế đang chạy | Minh chứng & Tài liệu Runbook |
 | :--- | :--- | :--- |
-| **Điểm vào HTTPS (Entry Point)** | `https://app.<your-domain>/` trỏ DNS `A` về Elastic IP `<ELASTIC_IP>` | Nginx + Let's Encrypt (Certbot HTTP-01) trên `aem-exammaker-ec2` ([`docs/aws-o4-domain-https.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o4-domain-https.md)) |
-| **Kho lưu trữ gói cài đặt (S3)** | `aem-dev-frontend-artifacts-<unique-suffix>` & `aem-dev-backend-artifacts-<unique-suffix>` | 2 S3 Buckets riêng tư tại `ap-southeast-1` ([`docs/aws-o7-frontend-cicd.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o7-frontend-cicd.md)) |
-| **Tự động hóa CI/CD** | `GitHub Actions → S3 → SSM Run Command → EC2` | Xác thực OIDC qua `aem-github-frontend-deploy-role` & `aem-github-backend-deploy-role` ([`docs/aws-o6-github-oidc.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o6-github-oidc.md)) |
+| **Điểm vào HTTPS (Entry Point)** | `https://app.<your-domain>/` trỏ DNS `A` về Elastic IP `<ELASTIC_IP>` | Nginx + Let's Encrypt (Certbot HTTP-01) trên `aem-exammaker-ec2` ([Tài liệu triển khai](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o4-domain-https.md)) |
+| **Kho lưu trữ gói cài đặt (S3)** | `aem-dev-frontend-artifacts-<unique-suffix>` & `aem-dev-backend-artifacts-<unique-suffix>` | 2 S3 Buckets riêng tư tại `ap-southeast-1` ([Tài liệu triển khai](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o7-frontend-cicd.md)) |
+| **Tự động hóa CI/CD** | `GitHub Actions → S3 → SSM Run Command → EC2` | Xác thực OIDC qua `aem-github-frontend-deploy-role` & `aem-github-backend-deploy-role` ([Tài liệu triển khai](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o6-github-oidc.md)) |
 | **Migration, Seed & Rollback** | Chạy `efbundle` trước khi trỏ symlink `current`; kiểm tra `/health` | Giữ tối đa **5 bản release** gần nhất trên EC2 để auto-rollback ([`docs/runbooks/cd-backend.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cd-backend.md)) |
 | **Quyết định bỏ CloudFront** | Không dùng CloudFront / ALB / Route 53 Hosted Zone | Đã lược bỏ ngày 27/11/2026 để tối ưu ngân sách \$200 và đơn giản hóa vận hành |
 
@@ -120,11 +120,8 @@ server {
 
 > **Lưu ý kiến trúc bảo mật đường dẫn:**
 > - Nginx giữ nguyên tiền tố `/api/` khi chuyển tiếp vào `127.0.0.1:5000` (các REST endpoints thực tế của ứng dụng nằm dưới `/api/v1/...`).
-> - Endpoint kiểm tra sức khỏe nội bộ `/health` trên Kestrel (`http://127.0.0.1:5000/health`) **chỉ mở ở loopback trên EC2** cho script deploy/rollback kiểm tra, **không mở ra Internet qua Nginx** (`docs/context.md` mục 5.3).
+> - Endpoint kiểm tra sức khỏe nội bộ `/health` trên Kestrel (`http://127.0.0.1:5000/health`) **chỉ mở ở loopback trên EC2** cho script deploy/rollback kiểm tra, **không mở ra Internet qua Nginx** (đặc tả dự án mục 5.3).
 
-![Máy chủ EC2 aem-exammaker-ec2 đóng vai trò Delivery Host phục vụ HTTPS qua Nginx]({{< relurl "images/bao-workshop/5.12_2-ec2-instance-overview.png" >}})
-
-*Hình 5.10-1. Máy chủ `aem-exammaker-ec2` đóng vai trò Origin & HTTPS Delivery Host hiện tại.*
 
 ---
 
@@ -237,7 +234,7 @@ env:
   FRONTEND_PUBLIC_URL: ${{ vars.FRONTEND_PUBLIC_URL }}
   NEXT_PUBLIC_COGNITO_DOMAIN: ${{ vars.NEXT_PUBLIC_COGNITO_DOMAIN }}
   NEXT_PUBLIC_COGNITO_CLIENT_ID: ${{ vars.NEXT_PUBLIC_COGNITO_CLIENT_ID }}
-  # Optional: school name printed on exam sheets (B10); unset omits the line.
+  # Optional: school name printed on exam sheets ; unset omits the line.
   NEXT_PUBLIC_SCHOOL_NAME: ${{ vars.NEXT_PUBLIC_SCHOOL_NAME }}
 
 jobs:
@@ -612,13 +609,7 @@ jobs:
           fi
 ```
 
-![Hai kho S3 Buckets lưu trữ gói phát hành Frontend và Backend]({{< relurl "images/bao-workshop/5.13_1-s3-buckets.png" >}})
 
-*Hình 5.10-2. Hai S3 Buckets riêng tư lưu trữ các gói release có đánh phiên bản của Frontend và Backend.*
-
-![Lịch sử thực thi thành công của các workflows CI/CD trên GitHub Actions]({{< relurl "images/bao-workshop/5.14_3-actions-runs.png" >}})
-
-*Hình 5.10-3. Lịch sử GitHub Actions xác nhận các workflows CI, Deploy Backend và Deploy Frontend chạy thành công trên nhánh `main`.*
 
 ---
 
@@ -631,7 +622,7 @@ Trong bước triển khai Backend trên EC2, script `deploy-on-ec2.sh` đọc c
 - Tự động **seed danh mục chuẩn GDPT 2018** (từ [`docs/catalog-seed-draft.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/catalog-seed-draft.md)) gồm **4 tổ chuyên môn**, **4 môn học** (*Toán, Vật lí, Hóa học, Sinh học*) và **82 chương** từ khối 10 đến khối 12.
 - Sau khi `efbundle` hoàn tất và đổi symlink, script khởi động lại `exammaker-api` & `exammaker-worker`, đồng thời kiểm tra `curl -fsS http://127.0.0.1:5000/health` trong 30 giây (nếu thất bại sẽ tự động rollback symlink về bản liền trước).
 
-#### B. Tạo Tài khoản Quản trị viên Đầu tiên (`ExamMaker.Bootstrap` — `docs/context.md` mục 3.3)
+#### B. Tạo Tài khoản Quản trị viên Đầu tiên (`ExamMaker.Bootstrap` — đặc tả dự án mục 3.3)
 
 Vì Cognito User Pool đã tắt tự đăng ký (`AllowAdminCreateUserOnly = true`) và không có API công khai nào cho phép tự nâng quyền, tài khoản **Admin đầu tiên** được khởi tạo một lần duy nhất bằng công cụ CLI chuyên biệt `tools/ExamMaker.Bootstrap` ([`docs/a4-user-management.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/a4-user-management.md)):
 
@@ -655,3 +646,6 @@ Remove-Item Env:Bootstrap__Email, Env:Bootstrap__FullName -ErrorAction SilentlyC
 {{% /notice %}}
 
 Các YAML trên được chép đầy đủ từ revision `27c2ce7` của repository dự án, không phải workflow của website báo cáo này. Thay repository variables theo môi trường triển khai; không dùng bước `run:` chỉ có comment làm bằng chứng đã deploy. CI và hai workflow deploy được trigger riêng khi push vào `main`; hiện không có quan hệ chờ CI tự động bằng `needs`/`workflow_run` giữa chúng.
+
+
+Xem ảnh host tại [mục 5.9](../5.9-ec2-ssm-runtime/) và ảnh bucket tại [mục 5.4](../5.4-iam-and-s3/). Kết quả Actions được dẫn tại [mục 5.13](../5.13-operational-evidence/); không dùng lại cùng ảnh như một lần kiểm thử mới.

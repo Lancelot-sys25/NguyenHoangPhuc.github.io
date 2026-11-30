@@ -30,7 +30,7 @@ By completing the practical sections from `5.3` through `5.12`, readers will be 
 
 ### 3. AWS Architecture & Dependency-Ordered Implementation Map
 
-![AI Exam Maker AWS architecture numbered 1–16: Cognito, Nginx, API and worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch and CI/CD through S3 and SSM]({{< relurl "images/bao-workshop/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png" >}})
+![AI Exam Maker AWS architecture numbered 1–16: Cognito, Nginx, API and worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch and CI/CD through S3 and SSM]({{< relurl "images/workshop-evidence/5.1-workshop-overview/01-ai-exam-maker-aws-architecture-numbered-116-cognito-nginx-api-and-worker.png" >}})
 
 *Figure 1. AI Exam Maker architecture supplied by the project team, numbered 1–16. EC2 `t4g.small` (ARM64) hosts the frontend, API, and worker; RDS PostgreSQL 16 uses `db.t4g.micro`, Single-AZ.*
 
@@ -72,7 +72,7 @@ The current deployment intentionally excludes CloudFront, ALB, NAT Gateway, and 
 
 - When changes reach `main`, the frontend workflow builds Next.js into `out/`, packages a release with a SHA-256 checksum, uploads it to private S3, and instructs EC2 via SSM to download, verify, extract, and switch the `current` symlink (retaining up to **5 releases** for fast rollback).
 - A separate backend workflow publishes the API and Worker for `linux-arm64` with an EF Core migration bundle through S3 and SSM.
-- **Budget & Cost Control (2-Month Estimate — aligned with `context.md`):**
+- **Budget & Cost Control (2-Month Estimate — aligned with the project specification):**
 
 | Item | Estimation Basis | USD/Month | USD/2 Months |
 | :--- | :--- | ---: | ---: |

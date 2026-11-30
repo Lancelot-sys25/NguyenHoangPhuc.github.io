@@ -18,7 +18,7 @@ aliases:
 1. Mở **AWS Billing and Cost Management → Budgets → Create budget**.
 2. Chọn `Customize (advanced)` → `Cost budget - Recommended`.
 
-![Chọn Customize advanced và Cost budget]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/16.png" >}})
+![Chọn Customize advanced và Cost budget]({{< relurl "images/workshop-evidence/5.12-aws-budgets/01-select-customize-advanced-and-cost-budget.png" >}})
 
 #### Bước 2: Thiết lập tên ngân sách & Định mức \$200.00/Quý
 
@@ -28,14 +28,14 @@ aliases:
 * *Budgeting method:* `Fixed`
 * *Budgeted amount:* `\$200.00`
 
-![Thiết lập tên exammaker-200usd-budget và định mức $200.00/Quý]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/16.2.png" >}})
+![Thiết lập tên exammaker-200usd-budget và định mức $200.00/Quý]({{< relurl "images/workshop-evidence/5.12-aws-budgets/02-configure-exammaker-200usd-budget-with-200-00-quarterly-ceiling.png" >}})
 
 #### Bước 3: Phạm vi toàn bộ dịch vụ & Tổng hợp theo `Unblended costs`
 
 * *Budget scope:* `All AWS services (Recommended)`
 * *Aggregate costs by:* `Unblended costs` (đo lường trực tiếp trên chi phí gốc phát sinh trước khi trừ AWS Credit để theo dõi chính xác tốc độ tiêu thụ thực tế).
 
-![Chọn phạm vi All AWS services và Unblended costs]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/16.3.png" >}})
+![Chọn phạm vi All AWS services và Unblended costs]({{< relurl "images/workshop-evidence/5.12-aws-budgets/03-select-all-aws-services-scope-and-unblended-costs-aggregation.png" >}})
 
 ---
 
@@ -50,7 +50,7 @@ Gắn **4 ngưỡng cảnh báo tự động gửi email** cho đội vận hàn
 3. **Actual cost > `100%`** (`\$200.00`) — trạng thái `Not exceeded`
 4. **Forecasted cost > `80%`** (`\$160.00`) — trạng thái `Not exceeded`
 
-![Xác nhận 4 ngưỡng cảnh báo trên exammaker-200usd-budget ở trạng thái Not exceeded]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/17.png" >}})
+![Xác nhận 4 ngưỡng cảnh báo trên exammaker-200usd-budget ở trạng thái Not exceeded]({{< relurl "images/workshop-evidence/5.12-aws-budgets/04-verify-4-budget-alert-thresholds-in-not-exceeded-state.png" >}})
 
 ---
 

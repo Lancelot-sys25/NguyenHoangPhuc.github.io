@@ -30,7 +30,7 @@ Sau khi hoàn thành các phần thực hành từ `5.3` đến `5.12`, người
 
 ### 3. Kiến trúc AWS & Trình tự Triển khai Phụ thuộc
 
-![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM]({{< relurl "images/bao-workshop/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png" >}})
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM]({{< relurl "images/workshop-evidence/5.1-workshop-overview/01-ai-exam-maker-aws-architecture-numbered-116-cognito-nginx-api-and-worker.png" >}})
 
 *Hình 1. Sơ đồ kiến trúc AI Exam Maker chính thức của nhóm (đánh số 1–16). EC2 `t4g.small` (ARM64) chạy frontend, API và Worker; RDS PostgreSQL 16 dùng `db.t4g.micro`, Single-AZ.*
 
@@ -72,7 +72,7 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 - Khi có thay đổi trên nhánh `main`, workflow frontend build Next.js ra `out/`, đóng gói kèm checksum SHA-256, tải lên S3 riêng tư và dùng SSM Run Command yêu cầu EC2 tải về, kiểm tra, giải nén và trỏ symlink `current` (giữ tối đa **5 bản release** để rollback nhanh).
 - Workflow backend riêng biệt build API & Worker cho `linux-arm64` kèm EF Core migration bundle và triển khai qua S3 & SSM.
-- **Dự toán & Kiểm soát chi phí (2 Tháng — đồng bộ `context.md`):**
+- **Dự toán & Kiểm soát chi phí (2 Tháng — đồng bộ đặc tả dự án):**
 
 | Hạng mục | Cơ sở dự toán | USD/tháng | USD/2 tháng |
 | :--- | :--- | ---: | ---: |

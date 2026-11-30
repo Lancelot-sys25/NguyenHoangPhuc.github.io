@@ -36,19 +36,19 @@ Trong kiến trúc AWS, **Amazon RDS PostgreSQL (`5.5`)** và **Amazon EC2 (`5.9
 1. Mở **VPC → Your VPCs**, chọn `aem-demo-vpc` (`10.20.0.0/16`) và xác nhận trạng thái `Available` cùng `DNS hostnames` / `DNS resolution` đã bật.
 2. Mở **Subnets** để kiểm tra `aem-public-a` (`10.20.1.0/24` tại `ap-southeast-1a`) được tách biệt hoàn toàn khỏi 2 subnet riêng tư `aem-private-a` (`10.20.11.0/24` tại `ap-southeast-1b`) và `aem-private-b` (`10.20.12.0/24` tại `ap-southeast-1c`).
 
-![Chi tiết VPC aem-demo-vpc 10.20.0.0/16]({{< relurl "images/bao-workshop/5.11_1-vpc.png" >}})
+![Chi tiết VPC aem-demo-vpc 10.20.0.0/16]({{< relurl "images/workshop-evidence/5.3-foundation-network/01-aem-demo-vpc-10-20-0-0-16-details.png" >}})
 
 *Hình 5.3-1. Cấu hình chi tiết VPC `aem-demo-vpc` (`10.20.0.0/16`).*
 
 3. Mở **Route tables → `aem-public-rt`** để xác nhận route `0.0.0.0/0` đi qua Internet Gateway `aem-demo-igw` ở trạng thái `Active`:
 
-![Public route table aem-public-rt và route qua Internet Gateway]({{< relurl "images/bao-workshop/5.11_3-public-route-table-details.png" >}})
+![Public route table aem-public-rt và route qua Internet Gateway]({{< relurl "images/workshop-evidence/5.3-foundation-network/02-public-route-table-aem-public-rt-and-internet-gateway-route.png" >}})
 
 *Hình 5.3-2. Bảng định tuyến công khai (`aem-public-rt`) định tuyến lưu lượng Internet qua Internet Gateway.*
 
 4. Mở **Route tables → `aem-private-rt`** để xác nhận 2 Private Subnets chỉ có route nội bộ `10.20.0.0/16 → local`, hoàn toàn không có đường ra Internet hay NAT Gateway:
 
-![Private route table aem-private-rt chỉ có route nội bộ]({{< relurl "images/bao-workshop/5.11_4-private-route-table-details.png" >}})
+![Private route table aem-private-rt chỉ có route nội bộ]({{< relurl "images/workshop-evidence/5.3-foundation-network/03-private-route-table-aem-private-rt-with-local-only-routing.png" >}})
 
 *Hình 5.3-3. Bảng định tuyến riêng tư (`aem-private-rt`) cô lập hoàn toàn tầng cơ sở dữ liệu.*
 
@@ -67,13 +67,13 @@ Hệ thống sử dụng 2 Security Groups liên kết chặt chẽ theo mô hì
 
 1. Mở **EC2 → Network & Security → Security Groups → `aem-ec2-sg`**, kiểm tra tab **Inbound rules** chỉ chứa cổng `80` và `443` (không có cổng `22`):
 
-![Inbound rules của EC2 Security Group aem-ec2-sg]({{< relurl "images/bao-workshop/5.11_5-ec2-security-group-rules.png" >}})
+![Inbound rules của EC2 Security Group aem-ec2-sg]({{< relurl "images/workshop-evidence/5.3-foundation-network/04-ec2-security-group-aem-ec2-sg-inbound-rules.png" >}})
 
 *Hình 5.3-4. Inbound rules của `aem-ec2-sg` chỉ mở HTTP/HTTPS và đóng hoàn toàn cổng 22 SSH.*
 
 2. Mở tiếp **`aem-rds-sg`**, kiểm tra tab **Inbound rules** chỉ cho phép giao thức `PostgreSQL (TCP 5432)` đi từ nguồn `aem-ec2-sg`:
 
-![Inbound rules của RDS Security Group aem-rds-sg]({{< relurl "images/bao-workshop/5.11_6-rds-security-group-rules.png" >}})
+![Inbound rules của RDS Security Group aem-rds-sg]({{< relurl "images/workshop-evidence/5.3-foundation-network/05-rds-security-group-aem-rds-sg-inbound-rules.png" >}})
 
 *Hình 5.3-5. `aem-rds-sg` chỉ chấp nhận kết nối PostgreSQL 5432 từ máy chủ thuộc `aem-ec2-sg`.*
 
@@ -83,7 +83,7 @@ Hệ thống sử dụng 2 Security Groups liên kết chặt chẽ theo mô hì
 
 Toàn bộ mã hạ tầng và tài liệu vận hành mạng của dự án được quản lý tại `docs/aws-o2-vpc-security-groups.md` và thư mục `infra/`:
 
-![Tài liệu repository và thư mục hạ tầng]({{< relurl "images/bao-workshop/5.11_7-github-docs.png" >}})
+![Tài liệu repository và thư mục hạ tầng]({{< relurl "images/workshop-evidence/5.3-foundation-network/06-repository-documentation-and-infrastructure-folder.png" >}})
 
 *Hình 5.3-6. Cấu trúc tài liệu runbook và thư mục hạ tầng trong repository.*
 

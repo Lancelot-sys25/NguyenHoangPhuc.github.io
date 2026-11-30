@@ -27,7 +27,7 @@ Máy chủ **EC2 (`5.9`)** cần gắn Instance Profile **`aem-exammaker-ec2-rol
    * *Audience:* `sts.amazonaws.com`
 3. Bấm **Add provider** và xác nhận provider `token.actions.githubusercontent.com` đã xuất hiện trong danh sách:
 
-![Xác nhận GitHub OIDC Identity Provider trên AWS IAM]({{< relurl "images/bao-workshop/5.14_1-oidc-provider.png" >}})
+![Xác nhận GitHub OIDC Identity Provider trên AWS IAM]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/01-verify-github-oidc-identity-provider-in-aws-iam.png" >}})
 
 *Hình 5.4-1. IAM Identity Providers hiển thị `token.actions.githubusercontent.com`.*
 
@@ -41,7 +41,7 @@ Mở **AWS IAM → Roles** và lọc theo tiền tố `aem-` để khởi tạo 
    - Gắn AWS managed policy **`AmazonSSMManagedInstanceCore`** để vận hành máy chủ qua **SSM Session Manager & Run Command** mà không cần mở cổng 22 SSH.
    - Gắn inline policy theo đúng mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json):
      - **SQS (`SqsJobQueue`):** chỉ cho phép `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, `sqs:GetQueueAttributes` trên ARN hàng đợi chính `exammaker-dev-ai-jobs` (không cấp quyền xóa/purge queue và không cấp quyền đọc DLQ).
-     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (`docs/context.md` mục 14).
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (đặc tả dự án mục 14).
      - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** liệt kê rõ các thao tác quản trị user/group cần thiết cùng `ListGroups` và `ListUsers`, giới hạn theo ARN user pool. Không cấp wildcard `cognito-idp:Admin*`.
      - **SSM Parameter Store (`ReadConfiguredParameters`):** chỉ đọc (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) dưới nhánh ứng dụng `/exammaker/dev` và `/exammaker/dev/*` (tuyệt đối không cấp quyền trên nhánh `/exammaker-ops/dev/*`).
      - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** cấp quyền `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` trên Log Group `/exammaker/dev/app` và `cloudwatch:PutMetricData` gắn điều kiện `StringEquals` khóa chặt `cloudwatch:namespace == "ExamMaker/Dev"`.
@@ -327,11 +327,11 @@ Gắn policy sau cho `aem-github-frontend-deploy-role`. Thay `${FRONTEND_ARTIFAC
 }
 ```
 
-![Kiểm tra danh sách 3 IAM Roles aem-* trên AWS IAM]({{< relurl "images/bao-workshop/5.14_2-iam-roles.png" >}})
+![Kiểm tra danh sách 3 IAM Roles aem-* trên AWS IAM]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/02-verify-all-3-aem-iam-roles-in-aws-iam.png" >}})
 
 *Hình 5.4-2. Danh sách 3 IAM Roles tiền tố `aem-` gồm 1 EC2 runtime role và 2 GitHub OIDC deploy roles.*
 
-![Chi tiết 3 IAM Roles aem-* với Trusted entities tương ứng]({{< relurl "images/bao-workshop/5-Workshop/5.8-IAM-And-S3-CD/18.png" >}})
+![Chi tiết 3 IAM Roles aem-* với Trusted entities tương ứng]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/03-detailed-view-of-the-3-aem-iam-roles-and-their-trusted-entities.png" >}})
 
 *Hình 5.4-3. Đối chiếu Trusted entities (`AWS Service: ec2` và `OIDC token.actions.githubusercontent.com`).*
 
@@ -351,7 +351,7 @@ Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`
    * *Bucket type:* `General purpose` · **Namespace:** `Global namespace`
    * *Bucket name:* `aem-dev-backend-artifacts-<unique-suffix>` (và tương tự cho `aem-dev-frontend-artifacts-<unique-suffix>`).
 
-![Khởi tạo S3 Artifact Bucket cho Backend tại ap-southeast-1]({{< relurl "images/bao-workshop/5-Workshop/5.8-IAM-And-S3-CD/19.png" >}})
+![Khởi tạo S3 Artifact Bucket cho Backend tại ap-southeast-1]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/04-create-s3-artifact-bucket-for-backend-in-ap-southeast-1.png" >}})
 
 *Hình 5.4-4. Khởi tạo S3 Artifact Bucket tại region `ap-southeast-1`.*
 
@@ -362,7 +362,7 @@ Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`
 * *Default encryption:* `Server-side encryption with Amazon S3 managed keys (SSE-S3)` (**\$0**).
 * *Lifecycle rule:* Tự động xóa các gói artifact bản build cũ sau **`30 days`** để tránh tích lũy dung lượng lưu trữ vượt hạn mức dự toán.
 
-![Cấu hình ACLs disabled, Block all public access và mã hóa SSE-S3]({{< relurl "images/bao-workshop/5-Workshop/5.8-IAM-And-S3-CD/19.2.png" >}})
+![Cấu hình ACLs disabled, Block all public access và mã hóa SSE-S3]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/05-configure-acls-disabled-block-all-public-access-and-sse-s3.png" >}})
 
 *Hình 5.4-5. Bảo mật S3 Bucket với Block all public access và mã hóa mặc định SSE-S3.*
 
@@ -370,7 +370,7 @@ Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`
 
 Trong giao diện **Amazon S3 → General purpose buckets**, xác nhận cả 2 bucket lưu trữ gói phát hành Backend và Frontend đã sẵn sàng tại `ap-southeast-1`:
 
-![Danh sách S3 Buckets của dự án gồm kho lưu trữ Frontend và Backend artifacts]({{< relurl "images/bao-workshop/5.13_1-s3-buckets.png" >}})
+![Danh sách S3 Buckets của dự án gồm kho lưu trữ Frontend và Backend artifacts]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/06-project-s3-buckets-showing-frontend-and-backend-artifact-stores.png" >}})
 
 *Hình 5.4-6. Danh sách S3 Buckets hiển thị kho lưu trữ gói cài đặt Frontend và Backend tại `ap-southeast-1`.*
 
@@ -392,7 +392,7 @@ aws bedrock list-inference-profiles \
   --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'claude-haiku-4-5') || contains(inferenceProfileId, 'claude-sonnet-4-6')].{ProfileId:inferenceProfileId,Status:status,Type:type}" \
   --output table
 
-# 2. Gọi thử Converse API (khớp với BedrockConverseClient trong Worker B6)
+# 2. Gọi thử Converse API (khớp với BedrockConverseClient trong AI worker)
 aws bedrock-runtime converse \
   --region ap-southeast-1 \
   --model-id global.anthropic.claude-haiku-4-5-20251001-v1:0 \

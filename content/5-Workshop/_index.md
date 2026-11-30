@@ -14,7 +14,7 @@ All hands-on implementation sections from **`5.3` through `5.12`** are deduplica
 
 #### Overall AWS Architecture Diagram
 
-![AWS Architecture Diagram of AI Exam Maker numbered 1–16: Cognito, Nginx, API & Worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch, and CI/CD via S3 & SSM]({{< relurl "images/bao-workshop/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png" >}})
+![AWS Architecture Diagram of AI Exam Maker numbered 1–16: Cognito, Nginx, API & Worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch, and CI/CD via S3 & SSM]({{< relurl "images/workshop-evidence/5.1-workshop-overview/01-ai-exam-maker-aws-architecture-numbered-116-cognito-nginx-api-and-worker.png" >}})
 
 *Figure 1. End-to-end AWS architecture diagram of AI Exam Maker (numbered 1–16) deployed in ap-southeast-1 (Singapore), combining Next.js static frontend, .NET 10 API & Worker, SQS, Bedrock, RDS PostgreSQL, and CI/CD via GitHub OIDC & SSM.*
 
@@ -32,7 +32,7 @@ All hands-on implementation sections from **`5.3` through `5.12`** are deduplica
 10. [5.10. Domain, HTTPS Delivery (Nginx) & GitHub Actions CI/CD](5.10-domain-and-cicd/)
 11. [5.11. Amazon SNS Alerts & CloudWatch Monitoring Setup](5.11-cloudwatch-and-sns/)
 12. [5.12. Cost Control with AWS Budgets (\$200/Quarter)](5.12-aws-budgets/)
-13. [5.13. Testing, Validation & Operational Evidence](5.13-testing-and-demo/)
+13. [5.13. Testing, Validation & Operational Evidence](5.13-operational-evidence/)
 14. [5.14. Clean up](5.14-cleanup/)
 
 Workshop content is reused with permission from [the workshop by Tran Gia Bao](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/), source revision `e6cb406`.

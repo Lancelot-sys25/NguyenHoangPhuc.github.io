@@ -27,7 +27,7 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
   * *Encryption:* `Enabled` — `Amazon SQS key (SSE-SQS)` (**\$0**).
 3. Click **Create queue**.
 
-![Create Dead-Letter Queue exammaker-dev-ai-jobs-dlq]({{< relurl "images/bao-workshop/5-Workshop/5.4-SQS-And-DLQ/8.png" >}})
+![Create Dead-Letter Queue exammaker-dev-ai-jobs-dlq]({{< relurl "images/workshop-evidence/5.6-sqs-and-dlq/01-create-dead-letter-queue-exammaker-dev-ai-jobs-dlq.png" >}})
 
 ---
 
@@ -48,7 +48,7 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
   * *Dead-letter queue (Redrive policy):* `Enabled` → attach `exammaker-dev-ai-jobs-dlq` with **Maximum receives = `3`**.
 3. Click **Create queue** and record the **Queue URL** for SSM Parameter Store configuration in Section 5.8.
 
-![Create Main Queue exammaker-dev-ai-jobs with 300s visibility timeout and 20s Long Polling]({{< relurl "images/bao-workshop/5-Workshop/5.4-SQS-And-DLQ/9.png" >}})
+![Create Main Queue exammaker-dev-ai-jobs with 300s visibility timeout and 20s Long Polling]({{< relurl "images/workshop-evidence/5.6-sqs-and-dlq/02-create-main-queue-exammaker-dev-ai-jobs-with-300s-visibility-timeout-and.png" >}})
 
 ---
 
@@ -58,7 +58,7 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
 
 Inspect the **Amazon SQS → Queues** overview to confirm both queues (`exammaker-dev-ai-jobs` and `exammaker-dev-ai-jobs-dlq`) are active and clean (`Messages available = 0`, `Messages in flight = 0`):
 
-![Verify both SQS queues are active and clean]({{< relurl "images/bao-workshop/5-Workshop/5.4-SQS-And-DLQ/10.png" >}})
+![Verify both SQS queues are active and clean]({{< relurl "images/workshop-evidence/5.6-sqs-and-dlq/03-verify-both-sqs-queues-are-active-and-clean.png" >}})
 
 ---
 

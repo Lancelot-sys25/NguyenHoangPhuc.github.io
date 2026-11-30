@@ -28,13 +28,13 @@ With the **VPC & `aem-ec2-sg` Security Group (`5.3`)**, **IAM Role `aem-exammake
 1. Open **EC2 → Instances**, launch (or inspect) **`aem-exammaker-ec2`** in VPC `aem-demo-vpc`, Subnet `aem-public-a` (`ap-southeast-1a`), attached to Security Group `aem-ec2-sg` (from Section 5.3) and IAM Instance Profile `aem-exammaker-ec2-role` (from Section 5.4).
 2. Confirm the instance state is **`Running`**, `Status check: 3/3 checks passed`, and the instance type is **`t4g.small`**:
 
-![Running EC2 instance aem-exammaker-ec2]({{< relurl "images/bao-workshop/5.12_1-ec2-instance.png" >}})
+![Running EC2 instance aem-exammaker-ec2]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/01-running-ec2-instance-aem-exammaker-ec2.png" >}})
 
 *Figure 5.9-1. Project EC2 instance `aem-exammaker-ec2` (`t4g.small`) in a running state with all status checks passed.*
 
 3. In the instance **Details / Overview** pane, verify the Public IPv4 address (`<ELASTIC_IP>`), Private IPv4 address (`10.20.1.x`), Availability Zone (`ap-southeast-1a`), and attached IAM Role:
 
-![EC2 instance overview]({{< relurl "images/bao-workshop/5.12_2-ec2-instance-overview.png" >}})
+![EC2 instance overview]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/02-ec2-instance-overview.png" >}})
 
 *Figure 5.9-2. EC2 overview confirming runtime state and network addresses.*
 
@@ -46,7 +46,7 @@ With the **VPC & `aem-ec2-sg` Security Group (`5.3`)**, **IAM Role `aem-exammake
 
 Under the instance **Storage** tab, confirm that the root device is `/dev/xvda`, the volume type is **`gp3`**, the size is **`30 GiB`** (`3,000 IOPS`, `125 MiB/s`), and **`Encrypted: Yes`** is enabled:
 
-![EBS volume overview]({{< relurl "images/bao-workshop/5.12_3-ebs-volume.png" >}})
+![EBS volume overview]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/03-ebs-volume-overview.png" >}})
 
 *Figure 5.9-3. Encrypted `30 GiB gp3` root EBS volume attached to the EC2 host.*
 
@@ -63,7 +63,7 @@ Under the instance **Storage** tab, confirm that the root device is `/dev/xvda`,
 2. Confirm that **`aem-exammaker-ec2`** reports **`Connection status: Online`** with SSM Agent version `3.3.5828.0`.
 3. Whenever engineers need shell access to inspect `nginx`, `exammaker-api.service`, or `exammaker-worker.service`, they use **Session Manager** directly in the browser or CLI without opening inbound TCP port 22 or distributing `.pem` private keys.
 
-![SSM managed node overview]({{< relurl "images/bao-workshop/5.12_4-ssm-managed-node.png" >}})
+![SSM managed node overview]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/04-ssm-managed-node-overview.png" >}})
 
 *Figure 5.9-4. Systems Manager Fleet Manager confirming `aem-exammaker-ec2` is managed and online.*
 

@@ -27,7 +27,7 @@ To eliminate long-lived AWS Access Keys in GitHub Actions (while initial operato
    * *Audience:* `sts.amazonaws.com`
 3. Click **Add provider** and confirm `token.actions.githubusercontent.com` is listed:
 
-![Verify GitHub OIDC Identity Provider in AWS IAM]({{< relurl "images/bao-workshop/5.14_1-oidc-provider.png" >}})
+![Verify GitHub OIDC Identity Provider in AWS IAM]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/01-verify-github-oidc-identity-provider-in-aws-iam.png" >}})
 
 *Figure 5.4-1. IAM Identity Providers showing `token.actions.githubusercontent.com`.*
 
@@ -41,7 +41,7 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to create and verify all 
    - Attaches AWS managed policy **`AmazonSSMManagedInstanceCore`** for SSH-free administration via **SSM Session Manager & Run Command** (port 22 remains closed).
    - Attaches a scoped inline Least-Privilege policy matching [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json):
      - **SQS (`SqsJobQueue`):** grants `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, and `sqs:GetQueueAttributes` strictly on the main `exammaker-dev-ai-jobs` queue ARN (no purge/delete queue permissions and no direct DLQ access).
-     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** grants `bedrock:InvokeModel` strictly on the **2 approved inference profile ARNs** (`Claude Haiku 4.5` for dev and `Claude Sonnet 4.6` for demo), while the foundation-model statement enforces an **`ArnEquals` condition on `bedrock:InferenceProfileArn`** so the role cannot invoke unapproved or more expensive Claude models directly (`docs/context.md` section 14).
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** grants `bedrock:InvokeModel` strictly on the **2 approved inference profile ARNs** (`Claude Haiku 4.5` for dev and `Claude Sonnet 4.6` for demo), while the foundation-model statement enforces an **`ArnEquals` condition on `bedrock:InferenceProfileArn`** so the role cannot invoke unapproved or more expensive Claude models directly (the project specification section 14).
      - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** explicitly lists required user/group administration actions plus `ListGroups` and `ListUsers`, scoped to the user pool ARN. It does not grant the wildcard `cognito-idp:Admin*`.
      - **SSM Parameter Store (`ReadConfiguredParameters`):** read-only access (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) under `/exammaker/dev` and `/exammaker/dev/*` (isolated from `/exammaker-ops/dev/*`).
      - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` on `/exammaker/dev/app` and `cloudwatch:PutMetricData` conditioned on `cloudwatch:namespace == "ExamMaker/Dev"`.
@@ -327,11 +327,11 @@ Attach this policy to `aem-github-frontend-deploy-role`. Substitute the actual `
 }
 ```
 
-![Verify all 3 aem-* IAM Roles in AWS IAM]({{< relurl "images/bao-workshop/5.14_2-iam-roles.png" >}})
+![Verify all 3 aem-* IAM Roles in AWS IAM]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/02-verify-all-3-aem-iam-roles-in-aws-iam.png" >}})
 
 *Figure 5.4-2. IAM Roles filtered by `aem-`, showing the EC2 runtime role and both GitHub OIDC deploy roles.*
 
-![Detailed view of the 3 aem-* IAM Roles and their Trusted entities]({{< relurl "images/bao-workshop/5-Workshop/5.8-IAM-And-S3-CD/18.png" >}})
+![Detailed view of the 3 aem-* IAM Roles and their Trusted entities]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/03-detailed-view-of-the-3-aem-iam-roles-and-their-trusted-entities.png" >}})
 
 *Figure 5.4-3. Trusted entities verification (`AWS Service: ec2` and `OIDC token.actions.githubusercontent.com`).*
 
@@ -351,7 +351,7 @@ The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versione
    * *Bucket type:* `General purpose` · **Namespace:** `Global namespace`
    * *Bucket name:* `aem-dev-backend-artifacts-<unique-suffix>` (and repeat for `aem-dev-frontend-artifacts-<unique-suffix>`).
 
-![Create S3 Artifact Bucket for Backend in ap-southeast-1]({{< relurl "images/bao-workshop/5-Workshop/5.8-IAM-And-S3-CD/19.png" >}})
+![Create S3 Artifact Bucket for Backend in ap-southeast-1]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/04-create-s3-artifact-bucket-for-backend-in-ap-southeast-1.png" >}})
 
 *Figure 5.4-4. Creating the S3 Artifact Bucket in `ap-southeast-1`.*
 
@@ -362,7 +362,7 @@ The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versione
 * *Default encryption:* `Server-side encryption with Amazon S3 managed keys (SSE-S3)` (**\$0**).
 * *Lifecycle rule:* Automatically expire old build artifacts after **`30 days`** to prevent storage bloat.
 
-![Configure ACLs disabled, Block all public access, and SSE-S3]({{< relurl "images/bao-workshop/5-Workshop/5.8-IAM-And-S3-CD/19.2.png" >}})
+![Configure ACLs disabled, Block all public access, and SSE-S3]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/05-configure-acls-disabled-block-all-public-access-and-sse-s3.png" >}})
 
 *Figure 5.4-5. Securing the S3 Bucket with Block all public access and default SSE-S3 encryption.*
 
@@ -370,7 +370,7 @@ The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versione
 
 In **Amazon S3 → General purpose buckets**, confirm that both the backend and frontend artifact buckets are active in `ap-southeast-1`:
 
-![Project S3 buckets showing frontend and backend artifact stores]({{< relurl "images/bao-workshop/5.13_1-s3-buckets.png" >}})
+![Project S3 buckets showing frontend and backend artifact stores]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/06-project-s3-buckets-showing-frontend-and-backend-artifact-stores.png" >}})
 
 *Figure 5.4-6. S3 bucket inventory showing the frontend and backend artifact buckets in `ap-southeast-1`.*
 
@@ -392,7 +392,7 @@ aws bedrock list-inference-profiles \
   --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'claude-haiku-4-5') || contains(inferenceProfileId, 'claude-sonnet-4-6')].{ProfileId:inferenceProfileId,Status:status,Type:type}" \
   --output table
 
-# 2. Smoke-test the Converse API (matching BedrockConverseClient in Worker B6)
+# 2. Smoke-test the Converse API (matching BedrockConverseClient in AI worker)
 aws bedrock-runtime converse \
   --region ap-southeast-1 \
   --model-id global.anthropic.claude-haiku-4-5-20251001-v1:0 \

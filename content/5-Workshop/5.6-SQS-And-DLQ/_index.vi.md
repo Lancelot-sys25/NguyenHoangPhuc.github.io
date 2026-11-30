@@ -29,7 +29,7 @@ Do hàng đợi chính cần tham chiếu đến ARN của DLQ trong cấu hình
   * *Encryption:* `Enabled` — `Amazon SQS key (SSE-SQS)` (**\$0**).
 3. Bấm **Create queue**.
 
-![Khởi tạo Dead-Letter Queue exammaker-dev-ai-jobs-dlq]({{< relurl "images/bao-workshop/5-Workshop/5.4-SQS-And-DLQ/8.png" >}})
+![Khởi tạo Dead-Letter Queue exammaker-dev-ai-jobs-dlq]({{< relurl "images/workshop-evidence/5.6-sqs-and-dlq/01-create-dead-letter-queue-exammaker-dev-ai-jobs-dlq.png" >}})
 
 ---
 
@@ -50,7 +50,7 @@ Do hàng đợi chính cần tham chiếu đến ARN của DLQ trong cấu hình
   * *Dead-letter queue (Redrive policy):* `Enabled` → chọn `exammaker-dev-ai-jobs-dlq` với **Maximum receives = `3`**.
 3. Bấm **Create queue** và ghi lại **Queue URL** để nạp vào SSM Parameter Store ở Mục 5.8.
 
-![Khởi tạo Main Queue exammaker-dev-ai-jobs với Visibility timeout 300s và Long Polling 20s]({{< relurl "images/bao-workshop/5-Workshop/5.4-SQS-And-DLQ/9.png" >}})
+![Khởi tạo Main Queue exammaker-dev-ai-jobs với Visibility timeout 300s và Long Polling 20s]({{< relurl "images/workshop-evidence/5.6-sqs-and-dlq/02-create-main-queue-exammaker-dev-ai-jobs-with-300s-visibility-timeout-and.png" >}})
 
 ---
 
@@ -60,7 +60,7 @@ Do hàng đợi chính cần tham chiếu đến ARN của DLQ trong cấu hình
 
 Kiểm tra màn hình tổng quan **Amazon SQS → Queues** xác nhận đã có đủ **2 hàng đợi** (`exammaker-dev-ai-jobs` và `exammaker-dev-ai-jobs-dlq`) ở trạng thái sạch (`Messages available = 0`, `Messages in flight = 0`):
 
-![Xác nhận danh sách 2 hàng đợi SQS sẵn sàng]({{< relurl "images/bao-workshop/5-Workshop/5.4-SQS-And-DLQ/10.png" >}})
+![Xác nhận danh sách 2 hàng đợi SQS sẵn sàng]({{< relurl "images/workshop-evidence/5.6-sqs-and-dlq/03-verify-both-sqs-queues-are-active-and-clean.png" >}})
 
 ---
 

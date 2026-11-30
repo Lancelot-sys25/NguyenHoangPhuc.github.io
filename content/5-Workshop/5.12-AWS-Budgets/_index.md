@@ -18,7 +18,7 @@ In this final AWS configuration section (`5.12`), we establish an **AWS Budgets*
 1. Open **AWS Billing and Cost Management → Budgets → Create budget**.
 2. Select `Customize (advanced)` → `Cost budget - Recommended`.
 
-![Select Customize advanced and Cost budget]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/16.png" >}})
+![Select Customize advanced and Cost budget]({{< relurl "images/workshop-evidence/5.12-aws-budgets/01-select-customize-advanced-and-cost-budget.png" >}})
 
 #### Step 2: Set Budget Name & \$200.00 Quarterly Amount
 
@@ -28,14 +28,14 @@ In this final AWS configuration section (`5.12`), we establish an **AWS Budgets*
 * *Budgeting method:* `Fixed`
 * *Budgeted amount:* `\$200.00`
 
-![Configure exammaker-200usd-budget with $200.00 quarterly ceiling]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/16.2.png" >}})
+![Configure exammaker-200usd-budget with $200.00 quarterly ceiling]({{< relurl "images/workshop-evidence/5.12-aws-budgets/02-configure-exammaker-200usd-budget-with-200-00-quarterly-ceiling.png" >}})
 
 #### Step 3: Scope All AWS Services & Aggregate by `Unblended costs`
 
 * *Budget scope:* `All AWS services (Recommended)`
 * *Aggregate costs by:* `Unblended costs` (measures gross consumption before AWS Credits are applied, giving accurate visibility into real burn rate).
 
-![Select All AWS services scope and Unblended costs aggregation]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/16.3.png" >}})
+![Select All AWS services scope and Unblended costs aggregation]({{< relurl "images/workshop-evidence/5.12-aws-budgets/03-select-all-aws-services-scope-and-unblended-costs-aggregation.png" >}})
 
 ---
 
@@ -50,7 +50,7 @@ Attach **4 automated email alerts** so the team receives early warnings before r
 3. **Actual cost > `100%`** (`\$200.00`) — `Not exceeded`
 4. **Forecasted cost > `80%`** (`\$160.00`) — `Not exceeded`
 
-![Verify 4 budget alert thresholds in Not exceeded state]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/17.png" >}})
+![Verify 4 budget alert thresholds in Not exceeded state]({{< relurl "images/workshop-evidence/5.12-aws-budgets/04-verify-4-budget-alert-thresholds-in-not-exceeded-state.png" >}})
 
 ---
 

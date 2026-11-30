@@ -36,19 +36,19 @@ In AWS, **Amazon RDS PostgreSQL (`5.5`)** and **Amazon EC2 (`5.9`)** cannot be c
 1. Open **VPC → Your VPCs**, select `aem-demo-vpc` (`10.20.0.0/16`), and confirm `Available` state with `DNS hostnames` and `DNS resolution` enabled.
 2. Open **Subnets** and verify that `aem-public-a` (`10.20.1.0/24` in `ap-southeast-1a`) is separated from the two private subnets `aem-private-a` (`10.20.11.0/24` in `ap-southeast-1b`) and `aem-private-b` (`10.20.12.0/24` in `ap-southeast-1c`).
 
-![aem-demo-vpc 10.20.0.0/16 details]({{< relurl "images/bao-workshop/5.11_1-vpc.png" >}})
+![aem-demo-vpc 10.20.0.0/16 details]({{< relurl "images/workshop-evidence/5.3-foundation-network/01-aem-demo-vpc-10-20-0-0-16-details.png" >}})
 
 *Figure 5.3-1. VPC details for `aem-demo-vpc` (`10.20.0.0/16`).*
 
 3. Open **Route tables → `aem-public-rt`** and confirm the active `0.0.0.0/0` route pointing to Internet Gateway `aem-demo-igw`:
 
-![Public route table aem-public-rt and Internet Gateway route]({{< relurl "images/bao-workshop/5.11_3-public-route-table-details.png" >}})
+![Public route table aem-public-rt and Internet Gateway route]({{< relurl "images/workshop-evidence/5.3-foundation-network/02-public-route-table-aem-public-rt-and-internet-gateway-route.png" >}})
 
 *Figure 5.3-2. Public route table (`aem-public-rt`) routing Internet traffic through the Internet Gateway.*
 
 4. Open **Route tables → `aem-private-rt`** and confirm that the two private subnets carry only the internal `10.20.0.0/16 → local` route, with zero Internet or NAT Gateway routes:
 
-![Private route table aem-private-rt with local-only routing]({{< relurl "images/bao-workshop/5.11_4-private-route-table-details.png" >}})
+![Private route table aem-private-rt with local-only routing]({{< relurl "images/workshop-evidence/5.3-foundation-network/03-private-route-table-aem-private-rt-with-local-only-routing.png" >}})
 
 *Figure 5.3-3. Private route table (`aem-private-rt`) isolating the database tier.*
 
@@ -67,13 +67,13 @@ The architecture enforces strict perimeter boundaries via **Security Group Chain
 
 1. Open **EC2 → Network & Security → Security Groups → `aem-ec2-sg`** and verify that **Inbound rules** contain only ports `80` and `443` (no port `22` rule):
 
-![EC2 Security Group aem-ec2-sg inbound rules]({{< relurl "images/bao-workshop/5.11_5-ec2-security-group-rules.png" >}})
+![EC2 Security Group aem-ec2-sg inbound rules]({{< relurl "images/workshop-evidence/5.3-foundation-network/04-ec2-security-group-aem-ec2-sg-inbound-rules.png" >}})
 
 *Figure 5.3-4. `aem-ec2-sg` inbound rules exposing only HTTP/HTTPS with port 22 closed.*
 
 2. Open **`aem-rds-sg`** and verify that **Inbound rules** allow `PostgreSQL (TCP 5432)` exclusively from `aem-ec2-sg`:
 
-![RDS Security Group aem-rds-sg inbound rules]({{< relurl "images/bao-workshop/5.11_6-rds-security-group-rules.png" >}})
+![RDS Security Group aem-rds-sg inbound rules]({{< relurl "images/workshop-evidence/5.3-foundation-network/05-rds-security-group-aem-rds-sg-inbound-rules.png" >}})
 
 *Figure 5.3-5. `aem-rds-sg` accepting PostgreSQL 5432 connections strictly from `aem-ec2-sg`.*
 
@@ -83,7 +83,7 @@ The architecture enforces strict perimeter boundaries via **Security Group Chain
 
 The networking runbook and scripts are tracked under `docs/aws-o2-vpc-security-groups.md` and `infra/`:
 
-![Repository documentation and infrastructure folder]({{< relurl "images/bao-workshop/5.11_7-github-docs.png" >}})
+![Repository documentation and infrastructure folder]({{< relurl "images/workshop-evidence/5.3-foundation-network/06-repository-documentation-and-infrastructure-folder.png" >}})
 
 *Figure 5.3-6. Repository runbook documentation and infrastructure directory.*
 

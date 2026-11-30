@@ -23,7 +23,7 @@ In this unified authentication section (consolidating Cognito setup and Cognito 
   * *User pool name:* `exammaker-dev-users` (`ESSENTIALS` tier — Free Tier ≤ 10,000 MAU, Domain prefix: `exammaker-dev-<unique-prefix>`).
   * *Options for sign-in identifiers:* select `Email` (`CaseSensitive = false`).
 
-![Create Amazon Cognito User Pool and SPA App Client]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/1.png" >}})
+![Create Amazon Cognito User Pool and SPA App Client]({{< relurl "images/workshop-evidence/5.7-cognito/01-create-amazon-cognito-user-pool-and-spa-app-client.png" >}})
 
 #### Step 2: Disable Self-registration & Configure Initial Return URL
 
@@ -34,7 +34,7 @@ In this unified authentication section (consolidating Cognito setup and Cognito 
   * *Return URL:* enter `http://localhost:3000/auth/callback/` (matching Next.js `trailingSlash: true`).
 2. Click **Create user directory** to complete creation.
 
-![Disable Self-registration and configure Return URL]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/1.2.png" >}})
+![Disable Self-registration and configure Return URL]({{< relurl "images/workshop-evidence/5.7-cognito/02-disable-self-registration-and-configure-return-url.png" >}})
 
 ---
 
@@ -52,7 +52,7 @@ In this unified authentication section (consolidating Cognito setup and Cognito 
      - `https://app.<your-domain>/`
   * *Identity providers:* `Cognito user pool`.
 
-![Configure Allowed callback URLs and sign-out URLs]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/2.png" >}})
+![Configure Allowed callback URLs and sign-out URLs]({{< relurl "images/workshop-evidence/5.7-cognito/03-configure-allowed-callback-urls-and-sign-out-urls.png" >}})
 
 #### Step 2: Configure OAuth 2.0 Grant Types, Scopes & Token TTL
 
@@ -65,7 +65,7 @@ In this unified authentication section (consolidating Cognito setup and Cognito 
   * *Token revocation:* `Enabled` · *Prevent user existence errors:* `Enabled`
 4. Click **Save changes**.
 
-![Configure Authorization code grant PKCE and 3 OIDC scopes]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/2.2.png" >}})
+![Configure Authorization code grant PKCE and 3 OIDC scopes]({{< relurl "images/workshop-evidence/5.7-cognito/04-configure-authorization-code-grant-pkce-and-3-oidc-scopes.png" >}})
 
 ---
 
@@ -79,7 +79,7 @@ In this unified authentication section (consolidating Cognito setup and Cognito 
   * *Description:* `System administrators (publish, user/catalog management, fallback review)`
   * *Precedence:* `1` (Highest precedence when a user belongs to multiple groups).
 
-![Create admin group with Precedence 1]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/3.png" >}})
+![Create admin group with Precedence 1]({{< relurl "images/workshop-evidence/5.7-cognito/05-create-admin-group-with-precedence-1.png" >}})
 
 #### Step 2: Create `head`, `teacher` & Verify All 3 Groups
 
@@ -89,7 +89,7 @@ Repeat the creation flow for the remaining two groups:
 
 Verify that the **Groups** table displays all 3 role groups in precedence order `1 → 2 → 3`:
 
-![Verify all 3 user role groups admin, head, teacher]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/3.2.png" >}})
+![Verify all 3 user role groups admin, head, teacher]({{< relurl "images/workshop-evidence/5.7-cognito/06-verify-all-3-user-role-groups-admin-head-teacher.png" >}})
 
 ---
 
@@ -103,15 +103,15 @@ Before recording **`UserPoolId` (`ap-southeast-1_<POOL_ID>`)** and **`AppClientI
 | **App Client** | Public SPA `exammaker-dev-spa` (`<APP_CLIENT_ID>`), no Client Secret | PKCE & HTTPS Callback registered |
 | **RBAC Groups** | `admin` (`1`), `head` (`2`), `teacher` (`3`) | Matches backend authorization policies |
 
-![Cognito user pool overview]({{< relurl "images/bao-workshop/5.15_1-cognito-user-pool.png" >}})
+![Cognito user pool overview]({{< relurl "images/workshop-evidence/5.7-cognito/07-cognito-user-pool-overview.png" >}})
 
 *Figure 5.7-1. Cognito user-pool overview for `exammaker-dev-users` in Singapore.*
 
-![Cognito app client inventory]({{< relurl "images/bao-workshop/5.15_2-cognito-app-client.png" >}})
+![Cognito app client inventory]({{< relurl "images/workshop-evidence/5.7-cognito/08-cognito-app-client-inventory.png" >}})
 
 *Figure 5.7-2. Public SPA App Client `exammaker-dev-spa` configured without a client secret.*
 
-![Cognito RBAC groups overview]({{< relurl "images/bao-workshop/5.15_3-cognito-groups.png" >}})
+![Cognito RBAC groups overview]({{< relurl "images/workshop-evidence/5.7-cognito/09-cognito-rbac-groups-overview.png" >}})
 
 *Figure 5.7-3. Cognito groups (`admin`, `head`, `teacher`) ordered by precedence `1 → 2 → 3`.*
 

@@ -7,7 +7,7 @@ aliases:
   - "/vi/5-workshop/5.11-section/"
 ---
 
-Sau khi các tài nguyên hạ tầng (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) và ứng dụng (**API & Worker `5.10`**) đã đi vào hoạt động, trong phần này chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động theo [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (dự trù **\$1.50/tháng** hay **\$3.00/2 tháng** trong bảng dự toán `context.md` mục 6 cho log, metric và alarm): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters khớp định dạng log **Serilog**, và đúng **10/10 Standard CloudWatch Alarms**.
+Sau khi các tài nguyên hạ tầng (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) và ứng dụng (**API & Worker `5.10`**) đã đi vào hoạt động, trong phần này chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động theo [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (dự trù **\$1.50/tháng** hay **\$3.00/2 tháng** trong bảng dự toán đặc tả dự án mục 6 cho log, metric và alarm): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters khớp định dạng log **Serilog**, và đúng **10/10 Standard CloudWatch Alarms**.
 
 {{% notice info %}}
 **Tại sao bước `5.11` đặt sau `5.4 (IAM)`, `5.5 (RDS)`, `5.6 (SQS)`, `5.9 (EC2)` và `5.10 (CI/CD App)`?**
@@ -27,7 +27,7 @@ Tiến trình ứng dụng trên EC2 cần quyền `logs:CreateLogStream`, `logs
   * *Display name:* `ExamMakerAlert` (Max message size: `256` KiB)
 3. Bấm **Create topic**.
 
-![Tạo Amazon SNS Topic exammaker-dev-alerts]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/13.png" >}})
+![Tạo Amazon SNS Topic exammaker-dev-alerts]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/01-create-amazon-sns-topic-exammaker-dev-alerts.png" >}})
 
 #### Bước 2: Đăng ký Email Subscription cho đội kỹ thuật
 
@@ -35,7 +35,7 @@ Tiến trình ứng dụng trên EC2 cần quyền `logs:CreateLogStream`, `logs
 2. Chọn **Protocol:** `Email` và nhập địa chỉ email nhận cảnh báo của các thành viên trong nhóm.
 3. Mở hộp thư đến và bấm **Confirm subscription** để chuyển trạng thái sang `Confirmed`.
 
-![Đăng ký Email Subscription cho SNS Topic]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/13.2.png" >}})
+![Đăng ký Email Subscription cho SNS Topic]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/02-subscribe-engineering-emails-to-the-sns-topic.png" >}})
 
 ---
 
@@ -49,7 +49,7 @@ Tiến trình ứng dụng trên EC2 cần quyền `logs:CreateLogStream`, `logs
   * *Retention setting:* `1 week (7 days)` (giới hạn thời gian lưu; dung lượng vẫn phụ thuộc lưu lượng)
   * *Log class:* `Standard`
 
-![Tạo CloudWatch Log Group /exammaker/dev/app với Retention 7 ngày]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/14.png" >}})
+![Tạo CloudWatch Log Group /exammaker/dev/app với Retention 7 ngày]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/03-create-cloudwatch-log-group-exammaker-dev-app-with-7-day-retention.png" >}})
 
 #### Bước 2: Cơ chế Ghi Log Serilog của API/Worker & Chuyển tiếp lên CloudWatch
 
@@ -109,7 +109,7 @@ Trong Log Group `/exammaker/dev/app`, cấu hình **4 Metric Filters** (hoặc c
 | **`exammaker-dev-worker-stuck-jobs-filter`** | `?"expired leases" ?"StuckRunningJob" ?"LeaseExpired" ?"stuck_running_job"` | `StuckRunningJobs` | Ghi nhận khi `AiJobRecovery` phát hiện job `Running` quá hạn lease |
 | **`exammaker-dev-worker-errors-filter`** | `?" ERR]" ?" FTL]" ?"[ERR]" ?"[FTL]" ?"\"Level\":\"Error\"" ?"\"Level\":\"Fatal\""` | `WorkerErrorCount` | Đếm lỗi `[HH:mm:ss ERR]` / `[HH:mm:ss FTL]` từ Serilog của Worker và API |
 
-![Cấu hình CloudWatch Metric Filters vào namespace ExamMaker/Dev]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/14.2.png" >}})
+![Cấu hình CloudWatch Metric Filters vào namespace ExamMaker/Dev]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/04-configure-cloudwatch-metric-filters-in-namespace-exammaker-dev.png" >}})
 
 ---
 
@@ -134,7 +134,7 @@ Tất cả 10 cảnh báo đều dùng độ phân giải chuẩn (`Period = 300
 
 {{% notice info %}}
 **Giải thích hành vi Alarm `exammaker-dev-worker-heartbeat` khi tắt EC2 ban đêm (23:00–07:00):**
-- Theo yêu cầu tại `docs/context.md` mục 10 (*"không có heartbeat → cảnh báo"*), alarm `exammaker-dev-worker-heartbeat` mặc định đặt `TreatMissingData = breaching`. Khi dừng EC2 vào lúc 23:00 theo lịch tiết kiệm chi phí 16 giờ/ngày, CloudWatch chỉ gửi **đúng 1 email duy nhất** tại thời điểm chuyển trạng thái `OK → ALARM` (không gửi lặp lại mỗi 5 phút trong suốt đêm).
+- Theo yêu cầu tại đặc tả dự án mục 10 (*"không có heartbeat → cảnh báo"*), alarm `exammaker-dev-worker-heartbeat` mặc định đặt `TreatMissingData = breaching`. Khi dừng EC2 vào lúc 23:00 theo lịch tiết kiệm chi phí 16 giờ/ngày, CloudWatch chỉ gửi **đúng 1 email duy nhất** tại thời điểm chuyển trạng thái `OK → ALARM` (không gửi lặp lại mỗi 5 phút trong suốt đêm).
 - Để không nhận email cảnh báo này khi chủ động tắt máy ban đêm, người vận hành có thể:
   1. Tạm tắt action của alarm trước khi dừng EC2 và bật lại vào buổi sáng:
      ```bash
@@ -145,7 +145,7 @@ Tất cả 10 cảnh báo đều dùng độ phân giải chuẩn (`Period = 300
 
 {{% /notice %}}
 
-![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/15.png" >}})
+![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/05-verify-all-10-10-cloudwatch-alarms-in-ok-state.png" >}})
 
 ---
 
@@ -168,7 +168,7 @@ aws cloudwatch describe-alarms \
 
 {{% notice tip %}}
 **Tối ưu Vận hành & Chi phí Giám sát (Operational Excellence & Cost Control):**
-- Đặt **Retention = 7 ngày** cho Log Group `/exammaker/dev/app` và khóa cứng **10/10 Standard Alarms** (`Period = 300s`, `0` High-Resolution Alarm, `0` Composite Alarm) giúp tận dụng tối đa hạn mức miễn phí của AWS Free Tier, giữ chi phí CloudWatch nằm gọn trong khoản dự trù **\$1.50/tháng (\$3.00/2 tháng)** của `context.md`.
+- Đặt **Retention = 7 ngày** cho Log Group `/exammaker/dev/app` và khóa cứng **10/10 Standard Alarms** (`Period = 300s`, `0` High-Resolution Alarm, `0` Composite Alarm) giúp tận dụng tối đa hạn mức miễn phí của AWS Free Tier, giữ chi phí CloudWatch nằm gọn trong khoản dự trù **\$1.50/tháng (\$3.00/2 tháng)** của đặc tả dự án.
 {{% /notice %}}
 
 **Chính sách heartbeat được chọn:** giữ `TreatMissingData=breaching` theo code dự án. Khi dừng EC2 ban đêm, chấp nhận email khi alarm chuyển từ OK sang ALARM; không gửi lặp mỗi 5 phút nếu trạng thái không đổi. Nếu có lịch bảo trì, có thể tạm tắt alarm actions rồi bật lại khi khởi động, như lệnh bên trên. Không dùng `notBreaching` lâu dài vì sẽ che tình huống worker mất heartbeat ngoài kế hoạch. Ảnh “10/10 OK” là trạng thái tại thời điểm chụp; cần lưu alarm history và email nhận được cho lần kiểm thử hiện tại. Sau khi cấu hình log, kiểm tra file có dữ liệu mới, log stream nhận được và metric heartbeat xuất hiện.

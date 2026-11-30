@@ -22,7 +22,7 @@ With `aem-demo-vpc`, the 2 Private Subnets (`aem-private-a`, `aem-private-b`), a
   * *VPC:* `aem-demo-vpc` (`10.20.0.0/16` — provisioned in Section 5.3)
   * *Availability Zones:* select 2 AZs (`ap-southeast-1b` and `ap-southeast-1c`).
 
-![Create DB Subnet Group exammaker-dev-db-subnets]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/4.png" >}})
+![Create DB Subnet Group exammaker-dev-db-subnets]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/01-create-db-subnet-group-exammaker-dev-db-subnets.png" >}})
 
 #### Step 2: Attach Only the 2 Private Subnets (Isolated from Internet)
 
@@ -32,7 +32,7 @@ Select strictly the **2 Private Subnets** associated with `aem-private-rt` (no I
 
 Click **Create** to finish.
 
-![Attach 2 Private Subnets 10.20.11.0/24 and 10.20.12.0/24]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/4.2.png" >}})
+![Attach 2 Private Subnets 10.20.11.0/24 and 10.20.12.0/24]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/02-attach-2-private-subnets-10-20-11-0-24-and-10-20-12-0-24.png" >}})
 
 ---
 
@@ -46,13 +46,13 @@ Click **Create** to finish.
   * *Engine type:* `PostgreSQL`
   * *Templates:* `Dev/Test`
 
-![Select Full configuration, PostgreSQL, and Dev/Test template]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/5.png" >}})
+![Select Full configuration, PostgreSQL, and Dev/Test template]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/03-select-full-configuration-postgresql-and-dev-test-template.png" >}})
 
 #### Step 2: Select Single-AZ Deployment for Cost Efficiency
 
 Under **Availability and durability**, select `Single-AZ DB instance deployment (1 instance)` (**99.5% uptime**, `MultiAZ = false`) to avoid doubling hourly compute costs during dev/demo.
 
-![Select Single-AZ DB instance deployment]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/5.2.png" >}})
+![Select Single-AZ DB instance deployment]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/04-select-single-az-db-instance-deployment.png" >}})
 
 #### Step 3: Select PostgreSQL 16 Version & Master Credentials
 
@@ -61,7 +61,7 @@ Under **Availability and durability**, select `Single-AZ DB instance deployment 
 * *Master username:* `exammaker_admin`
 * *Credentials management:* `Self managed` (master password stored securely as a `SecureString` in SSM Parameter Store in Section 5.8).
 
-![Configure PostgreSQL 16.13-R2, exammaker-dev-pg, and exammaker_admin]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/5.4.png" >}})
+![Configure PostgreSQL 16.13-R2, exammaker-dev-pg, and exammaker_admin]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/05-configure-postgresql-16-13-r2-exammaker-dev-pg-and-exammaker-admin.png" >}})
 
 ---
 
@@ -73,7 +73,7 @@ Under **Availability and durability**, select `Single-AZ DB instance deployment 
 2. **Storage type & Capacity:** `General Purpose SSD (gp3)`, **Allocated storage = `20` GiB** (Baseline **3,000 IOPS**, **125 MiBps**).
 3. **Storage autoscaling:** `Enabled`, capped at **Maximum storage threshold = `40` GiB** to prevent runaway storage costs.
 
-![Configure db.t4g.micro instance and gp3 20 GiB storage]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/6.png" >}})
+![Configure db.t4g.micro instance and gp3 20 GiB storage]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/06-configure-db-t4g-micro-instance-and-gp3-20-gib-storage.png" >}})
 
 #### Step 2: Configure Private Connectivity & Security Group `aem-rds-sg`
 
@@ -82,7 +82,7 @@ Under **Availability and durability**, select `Single-AZ DB instance deployment 
 * *Public access:* `No` (`PubliclyAccessible = false` — never expose the database with a Public IP).
 * *VPC security group:* select `Existing` → **`aem-rds-sg`** (created in Section 5.3, allowing TCP port `5432` strictly from `aem-ec2-sg`).
 
-![Configure Private networking, Public access No, and Security Group aem-rds-sg]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/6.2.png" >}})
+![Configure Private networking, Public access No, and Security Group aem-rds-sg]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/07-configure-private-networking-public-access-no-and-security-group-aem-rds.png" >}})
 
 ---
 
@@ -100,7 +100,7 @@ Expand **Additional configuration** and set the security and backup parameters:
 
 Click **Create database** to launch `exammaker-dev-pg` and record its **Endpoint** once `Available` for SSM Parameter Store configuration in Section 5.8.
 
-![Configure exammaker database, aws/rds encryption, and 3-day automated backups]({{< relurl "images/bao-workshop/5-Workshop/5.3-RDS-PostgreSQL/7.png" >}})
+![Configure exammaker database, aws/rds encryption, and 3-day automated backups]({{< relurl "images/workshop-evidence/5.5-rds-postgresql/08-configure-exammaker-database-aws-rds-encryption-and-3-day-automated-back.png" >}})
 
 ---
 
@@ -120,5 +120,5 @@ aws rds describe-db-instances \
 {{% notice tip %}}
 **Cost & Security Pillar Rationale:**
 - Isolating RDS strictly inside **2 Private Subnets** (`PubliclyAccessible = false`) without a NAT Gateway saves over **\$32/month** while blocking all public Internet access.
-- Disabling **RDS Extended Support** and using **Single-AZ `db.t4g.micro`** keeps instance compute costs at **~\$0.020/hour** (**\$9.60/month** on the 480 hours/month schedule, plus **\$3.24/month** for 20 GB storage & backup snapshot as specified in `context.md`), with Storage Autoscaling capped at `40 GiB`.
+- Disabling **RDS Extended Support** and using **Single-AZ `db.t4g.micro`** keeps instance compute costs at **~\$0.020/hour** (**\$9.60/month** on the 480 hours/month schedule, plus **\$3.24/month** for 20 GB storage & backup snapshot as specified in the project specification), with Storage Autoscaling capped at `40 GiB`.
 {{% /notice %}}

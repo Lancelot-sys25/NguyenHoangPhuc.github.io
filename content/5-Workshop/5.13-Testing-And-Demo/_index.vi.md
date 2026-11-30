@@ -5,6 +5,9 @@ chapter : false
 pre : " <b> 5.13. </b> "
 aliases:
   - "/vi/5-workshop/5.13-section/"
+  - "/vi/5-workshop/5.13-testing-and-demo/"
+slug: "5.13-operational-evidence"
+url: "/vi/5-workshop/5.13-operational-evidence/"
 ---
 
 Phần này phân biệt **bằng chứng đã đối chiếu trên GitHub** với **phép thử AWS cần chạy tại môi trường của nhóm**. Không dùng output minh họa, ngày giờ hoặc trace ID tự tạo làm kết quả thực nghiệm.
@@ -28,7 +31,7 @@ Tại commit `27c2ce7`, [CI run ngày 30/11/2026](https://github.com/flwndyy/new
 
 Đây là số test tại run/commit được dẫn, không phải con số cố định của mọi revision. [Deploy frontend](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183945) và [Deploy backend](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183909) ở cùng commit cũng có trạng thái `success`. CI và deploy được trigger riêng khi push vào `main`; không mô tả rằng CI tự chặn hoặc trigger hai workflow deploy.
 
-![Lịch sử thực thi thành công của các workflows CI, Deploy Backend và Deploy Frontend trên GitHub Actions]({{< relurl "images/bao-workshop/5.14_3-actions-runs.png" >}})
+![Lịch sử thực thi thành công của các workflows CI, Deploy Backend và Deploy Frontend trên GitHub Actions]({{< relurl "images/workshop-evidence/5.13-testing-and-demo/01-github-actions-workflow-run-history-showing-successful-ci-deploy-backend.png" >}})
 
 *Ảnh lịch sử Actions; các link run phía trên là nguồn đối chiếu cho kết quả CI/deploy được nêu. Workflow xanh chưa thay thế kiểm thử đăng nhập và nghiệp vụ trên trình duyệt.*
 
@@ -48,9 +51,6 @@ Từ repository bằng Bash/WSL hoặc CloudShell có AWS CLI, `jq` và quyền 
 
 Lưu output gốc, exit code, ngày giờ, commit và môi trường. Tự che định danh/secret trước khi nộp; không giả định script tự che tất cả ID. Giữ đúng số check mà script thực sự in, không thay bằng các tổng mẫu 9/9 hay 19/19. Bộ script này không thay thế kiểm tra VPC/EC2, frontend SSM command hoặc luồng ứng dụng.
 
-![Máy chủ EC2 aem-exammaker-ec2 hiển thị Online trong Systems Manager Fleet Manager]({{< relurl "images/bao-workshop/5.12_4-ssm-managed-node.png" >}})
-
-*Ảnh SSM tại thời điểm chụp. Chưa có output AWS mới được cung cấp trong lần chỉnh tài liệu này.*
 
 ## 3. Endpoint và đăng nhập
 
@@ -86,11 +86,11 @@ Thay domain bằng địa chỉ thực tế. Kỳ vọng frontend 200, API khôn
 
 Kiểm tra 429 khi vượt rate limit mặc định năm yêu cầu/phút/người dùng, trạng thái lỗi khi hết quota và retry/backoff cho lỗi có thể phục hồi. Worker có thể ghi `Failed` rồi xóa message sau lỗi vĩnh viễn/hết lượt thử; không phải mọi job lỗi ba lần đều vào DLQ. Kiểm tra riêng message bị giao lại mà chưa xử lý/xóa, DLQ depth và email SNS.
 
-![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/15.png" >}})
+![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/05-verify-all-10-10-cloudwatch-alarms-in-ok-state.png" >}})
 
 *Ảnh alarm lịch sử, không phải kết quả mới cho mọi lần triển khai. Với `breaching`, worker dừng ban đêm có thể tạo một lần chuyển sang ALARM đúng thiết kế. Giữ alarm history, email nhận được và kết quả phục hồi sau khi worker chạy lại.*
 
-![Xác nhận 4 ngưỡng cảnh báo trên exammaker-200usd-budget ở trạng thái Not exceeded]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/17.png" >}})
+![Xác nhận 4 ngưỡng cảnh báo trên exammaker-200usd-budget ở trạng thái Not exceeded]({{< relurl "images/workshop-evidence/5.12-aws-budgets/04-verify-4-budget-alert-thresholds-in-not-exceeded-state.png" >}})
 
 *Ảnh budget lịch sử. Budget chỉ cảnh báo, không tự dừng dịch vụ; kiểm tra thêm Billing và các cost type loại credit/refund.*
 

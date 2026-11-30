@@ -7,7 +7,7 @@ aliases:
   - "/en/5-workshop/5.11-section/"
 ---
 
-With the infrastructure (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) and application services (**API & Worker `5.10`**) running, we now configure the proactive monitoring and alerting stack per [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (budgeted at **\$1.50/month** or **\$3.00/2 months** in `context.md` section 6 for logs, metrics, and alarms): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 **Serilog**-aligned Metric Filters, and **10/10 Standard CloudWatch Alarms**.
+With the infrastructure (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) and application services (**API & Worker `5.10`**) running, we now configure the proactive monitoring and alerting stack per [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (budgeted at **\$1.50/month** or **\$3.00/2 months** in the project specification section 6 for logs, metrics, and alarms): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 **Serilog**-aligned Metric Filters, and **10/10 Standard CloudWatch Alarms**.
 
 {{% notice info %}}
 **Why Section `5.11` Is Ordered After `5.4 (IAM)`, `5.5 (RDS)`, `5.6 (SQS)`, `5.9 (EC2)`, and `5.10 (CI/CD App)`:**
@@ -27,7 +27,7 @@ Application processes on EC2 require `logs:CreateLogStream`, `logs:PutLogEvents`
   * *Display name:* `ExamMakerAlert` (Max message size: `256` KiB)
 3. Click **Create topic**.
 
-![Create Amazon SNS Topic exammaker-dev-alerts]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/13.png" >}})
+![Create Amazon SNS Topic exammaker-dev-alerts]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/01-create-amazon-sns-topic-exammaker-dev-alerts.png" >}})
 
 #### Step 2: Subscribe Operations Team Emails
 
@@ -35,7 +35,7 @@ Application processes on EC2 require `logs:CreateLogStream`, `logs:PutLogEvents`
 2. Select **Protocol:** `Email` and enter the operations team email addresses.
 3. Click **Confirm subscription** in each confirmation email so the status transitions to `Confirmed`.
 
-![Subscribe engineering emails to the SNS topic]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/13.2.png" >}})
+![Subscribe engineering emails to the SNS topic]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/02-subscribe-engineering-emails-to-the-sns-topic.png" >}})
 
 ---
 
@@ -49,7 +49,7 @@ Application processes on EC2 require `logs:CreateLogStream`, `logs:PutLogEvents`
   * *Retention setting:* `1 week (7 days)` (limits storage duration; actual volume still depends on traffic)
   * *Log class:* `Standard`
 
-![Create CloudWatch Log Group /exammaker/dev/app with 7-day retention]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/14.png" >}})
+![Create CloudWatch Log Group /exammaker/dev/app with 7-day retention]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/03-create-cloudwatch-log-group-exammaker-dev-app-with-7-day-retention.png" >}})
 
 #### Step 2: Serilog Console Output & CloudWatch Agent Forwarding on EC2
 
@@ -109,7 +109,7 @@ Inside `/exammaker/dev/app`, configure the **4 Metric Filters** (or run [`./infr
 | **`exammaker-dev-worker-stuck-jobs-filter`** | `?"expired leases" ?"StuckRunningJob" ?"LeaseExpired" ?"stuck_running_job"` | `StuckRunningJobs` | Triggers when `AiJobRecovery` reclaims `Running` jobs with expired leases |
 | **`exammaker-dev-worker-errors-filter`** | `?" ERR]" ?" FTL]" ?"[ERR]" ?"[FTL]" ?"\"Level\":\"Error\"" ?"\"Level\":\"Fatal\""` | `WorkerErrorCount` | Counts `[HH:mm:ss ERR]` / `[HH:mm:ss FTL]` error lines from Worker and API |
 
-![Configure CloudWatch Metric Filters in namespace ExamMaker/Dev]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/14.2.png" >}})
+![Configure CloudWatch Metric Filters in namespace ExamMaker/Dev]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/04-configure-cloudwatch-metric-filters-in-namespace-exammaker-dev.png" >}})
 
 ---
 
@@ -134,7 +134,7 @@ All 10 alarms use Standard Resolution (`Period = 300s`) and route notifications 
 
 {{% notice info %}}
 **Handling `exammaker-dev-worker-heartbeat` During Planned Nighttime EC2 Stops (23:00–07:00):**
-- Per `docs/context.md` section 10 (*"missing heartbeat → alert"*), `exammaker-dev-worker-heartbeat` defaults to `TreatMissingData = breaching`. When EC2 is stopped at 23:00 under the 16-hour/day operating schedule, CloudWatch sends **only one state-transition email** (`OK → ALARM`) and does not repeat notifications every 5 minutes overnight.
+- Per the project specification section 10 (*"missing heartbeat → alert"*), `exammaker-dev-worker-heartbeat` defaults to `TreatMissingData = breaching`. When EC2 is stopped at 23:00 under the 16-hour/day operating schedule, CloudWatch sends **only one state-transition email** (`OK → ALARM`) and does not repeat notifications every 5 minutes overnight.
 - To suppress even that single state-transition email during planned overnight shutdowns, operators can either:
   1. Temporarily disable the alarm action before stopping EC2 and re-enable it in the morning:
      ```bash
@@ -145,7 +145,7 @@ All 10 alarms use Standard Resolution (`Period = 300s`) and route notifications 
 
 {{% /notice %}}
 
-![Verify all 10/10 CloudWatch Alarms in OK state]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/15.png" >}})
+![Verify all 10/10 CloudWatch Alarms in OK state]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/05-verify-all-10-10-cloudwatch-alarms-in-ok-state.png" >}})
 
 ---
 
@@ -168,7 +168,7 @@ aws cloudwatch describe-alarms \
 
 {{% notice tip %}}
 **Operational Excellence & Observability Cost Control:**
-- Enforcing **7-day log retention** on `/exammaker/dev/app` and capping alarms at **10/10 Standard Alarms** (`Period = 300s`, `0` High-Resolution Alarms, `0` Composite Alarms) maximizes AWS Free Tier allowances and keeps total CloudWatch costs well within the **\$1.50/month (\$3.00/2 months)** estimate in `context.md`.
+- Enforcing **7-day log retention** on `/exammaker/dev/app` and capping alarms at **10/10 Standard Alarms** (`Period = 300s`, `0` High-Resolution Alarms, `0` Composite Alarms) maximizes AWS Free Tier allowances and keeps total CloudWatch costs well within the **\$1.50/month (\$3.00/2 months)** estimate in the project specification.
 {{% /notice %}}
 
 **Chosen heartbeat policy:** retain `TreatMissingData=breaching` from the project. Accept a state-transition email when EC2 is intentionally stopped overnight; an unchanged ALARM does not send an email every five minutes. During planned maintenance, temporarily disable alarm actions and re-enable them at startup using the commands above. Do not leave `notBreaching` enabled because it can hide an unexpected missing worker heartbeat. The “10/10 OK” screenshot is historical; retain current alarm history and received email. After configuring forwarding, verify fresh file contents, arriving log streams and the heartbeat metric.

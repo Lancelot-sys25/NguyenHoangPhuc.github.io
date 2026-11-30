@@ -5,6 +5,9 @@ chapter : false
 pre : " <b> 5.13. </b> "
 aliases:
   - "/en/5-workshop/5.13-section/"
+  - "/en/5-workshop/5.13-testing-and-demo/"
+slug: "5.13-operational-evidence"
+url: "/en/5-workshop/5.13-operational-evidence/"
 ---
 
 This page separates **GitHub evidence that was checked** from **AWS checks that must run in the team's environment**. Do not present illustrative output, invented timestamps or trace IDs as measured results.
@@ -28,7 +31,7 @@ At commit `27c2ce7`, the [CI run dated 30 November 2026](https://github.com/flwn
 
 These counts apply to the cited run/commit, not every revision. [Deploy frontend](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183945) and [Deploy backend](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183909) also report `success` at the same commit. CI and deployments trigger independently on pushes to `main`; CI does not automatically gate or trigger these deployment workflows.
 
-![GitHub Actions workflow run history showing successful CI, Deploy Backend, and Deploy Frontend runs]({{< relurl "images/bao-workshop/5.14_3-actions-runs.png" >}})
+![GitHub Actions workflow run history showing successful CI, Deploy Backend, and Deploy Frontend runs]({{< relurl "images/workshop-evidence/5.13-testing-and-demo/01-github-actions-workflow-run-history-showing-successful-ci-deploy-backend.png" >}})
 
 *Historical Actions screenshot; the run links above support the stated CI/deployment results. A green workflow does not replace browser authentication and business workflow tests.*
 
@@ -48,9 +51,6 @@ From the repository using Bash/WSL or CloudShell with AWS CLI, `jq` and suitable
 
 Retain original output, exit codes, timestamp, commit and environment. Redact identifiers/secrets before submission; do not assume the scripts mask all IDs. Preserve actual check totals printed by each script rather than substituting sample 9/9 or 19/19 counts. These scripts do not replace VPC/EC2 checks, the frontend SSM command result or application tests.
 
-![EC2 host online in Systems Manager Fleet Manager]({{< relurl "images/bao-workshop/5.12_4-ssm-managed-node.png" >}})
-
-*SSM screenshot at capture time. No new AWS verification output was supplied during this documentation edit.*
 
 ## 3. Endpoints and login
 
@@ -86,11 +86,11 @@ Sign in as a test user through Cognito PKCE, verify the HTTPS `/auth/callback/` 
 
 Test 429 beyond the default five requests/minute/user, quota failure states and retry/backoff for recoverable errors. The worker can persist `Failed` and delete a message after permanent failure/exhausted attempts; not every three-attempt failure goes to the DLQ. Separately test messages remaining unprocessed/undeleted across redeliveries, DLQ depth and SNS delivery.
 
-![All 10/10 CloudWatch Alarms in OK state]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/15.png" >}})
+![All 10/10 CloudWatch Alarms in OK state]({{< relurl "images/workshop-evidence/5.11-cloudwatch-and-sns/05-verify-all-10-10-cloudwatch-alarms-in-ok-state.png" >}})
 
 *Historical alarm screenshot, not a new result for every deployment. With `breaching`, stopping the worker overnight can correctly cause an ALARM transition. Retain alarm history, the received email and recovery after restart.*
 
-![All 4 AWS Budgets alert thresholds in Not exceeded state]({{< relurl "images/bao-workshop/5-Workshop/5.7-AWS-Budgets/17.png" >}})
+![All 4 AWS Budgets alert thresholds in Not exceeded state]({{< relurl "images/workshop-evidence/5.12-aws-budgets/04-verify-4-budget-alert-thresholds-in-not-exceeded-state.png" >}})
 
 *Historical budget screenshot. Budgets notify rather than stop services; inspect Billing and the credit/refund cost-type exclusions.*
 

@@ -23,7 +23,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
   * *User pool name:* `exammaker-dev-users` (Phân tầng `ESSENTIALS` — Free Tier ≤ 10.000 MAU, Domain prefix: `exammaker-dev-<unique-prefix>`).
   * *Options for sign-in identifiers:* chọn `Email` (không phân biệt chữ hoa/thường — `CaseSensitive = false`).
 
-![Khởi tạo Amazon Cognito User Pool và App Client SPA]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/1.png" >}})
+![Khởi tạo Amazon Cognito User Pool và App Client SPA]({{< relurl "images/workshop-evidence/5.7-cognito/01-create-amazon-cognito-user-pool-and-spa-app-client.png" >}})
 
 #### Bước 2: Tắt Self-registration & Cấu hình Return URL Ban đầu
 
@@ -34,7 +34,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
   * *Return URL:* nhập `http://localhost:3000/auth/callback/` (khớp `trailingSlash: true` của Next.js Static Export).
 2. Bấm **Create user directory** để hoàn tất khởi tạo.
 
-![Tắt Self-registration và thiết lập Return URL]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/1.2.png" >}})
+![Tắt Self-registration và thiết lập Return URL]({{< relurl "images/workshop-evidence/5.7-cognito/02-disable-self-registration-and-configure-return-url.png" >}})
 
 ---
 
@@ -52,7 +52,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
      - `https://app.<your-domain>/`
   * *Identity providers:* `Cognito user pool`.
 
-![Cấu hình Allowed callback URLs và sign-out URLs]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/2.png" >}})
+![Cấu hình Allowed callback URLs và sign-out URLs]({{< relurl "images/workshop-evidence/5.7-cognito/03-configure-allowed-callback-urls-and-sign-out-urls.png" >}})
 
 #### Bước 2: Cấu hình OAuth 2.0 Grant Types, Scopes & Token TTL
 
@@ -65,7 +65,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
   * *Token revocation:* `Enabled` · *Prevent user existence errors:* `Enabled`
 4. Bấm **Save changes**.
 
-![Cấu hình Authorization code grant PKCE và 3 OIDC scopes]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/2.2.png" >}})
+![Cấu hình Authorization code grant PKCE và 3 OIDC scopes]({{< relurl "images/workshop-evidence/5.7-cognito/04-configure-authorization-code-grant-pkce-and-3-oidc-scopes.png" >}})
 
 ---
 
@@ -79,7 +79,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
   * *Description:* `System administrators (publish, user/catalog management, fallback review)` *(Quản trị viên hệ thống: công bố, quản lý người dùng & danh mục)*
   * *Precedence:* `1` (Độ ưu tiên cao nhất khi người dùng thuộc nhiều nhóm).
 
-![Khởi tạo nhóm phân quyền admin với Precedence 1]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/3.png" >}})
+![Khởi tạo nhóm phân quyền admin với Precedence 1]({{< relurl "images/workshop-evidence/5.7-cognito/05-create-admin-group-with-precedence-1.png" >}})
 
 #### Bước 2: Tạo tiếp `head`, `teacher` & Kiểm tra danh sách 3 Groups
 
@@ -89,7 +89,7 @@ Lặp lại thao tác tạo 2 nhóm còn lại:
 
 Sau khi hoàn tất, kiểm tra bảng **Groups** hiển thị đầy đủ 3 nhóm theo đúng thứ tự ưu tiên `1 → 2 → 3`:
 
-![Kiểm tra danh sách 3 nhóm phân quyền admin, head, teacher]({{< relurl "images/bao-workshop/5-Workshop/5.2-Cognito/3.2.png" >}})
+![Kiểm tra danh sách 3 nhóm phân quyền admin, head, teacher]({{< relurl "images/workshop-evidence/5.7-cognito/06-verify-all-3-user-role-groups-admin-head-teacher.png" >}})
 
 ---
 
@@ -103,15 +103,15 @@ Trước khi ghi nhận **`UserPoolId` (`ap-southeast-1_<POOL_ID>`)** và **`App
 | **App Client** | Public SPA `exammaker-dev-spa` (`<APP_CLIENT_ID>`), không có Client Secret | Đã bật PKCE & Callback HTTPS |
 | **RBAC Groups** | `admin` (`1`), `head` (`2`), `teacher` (`3`) | Khớp 100% với phân quyền API |
 
-![Tổng quan Cognito User Pool exammaker-dev-users]({{< relurl "images/bao-workshop/5.15_1-cognito-user-pool.png" >}})
+![Tổng quan Cognito User Pool exammaker-dev-users]({{< relurl "images/workshop-evidence/5.7-cognito/07-cognito-user-pool-overview.png" >}})
 
 *Hình 5.7-1. Tổng quan Cognito User Pool `exammaker-dev-users` tại region Singapore.*
 
-![Danh sách Cognito App Client exammaker-dev-spa]({{< relurl "images/bao-workshop/5.15_2-cognito-app-client.png" >}})
+![Danh sách Cognito App Client exammaker-dev-spa]({{< relurl "images/workshop-evidence/5.7-cognito/08-cognito-app-client-inventory.png" >}})
 
 *Hình 5.7-2. App Client `exammaker-dev-spa` được cấu hình dạng Public SPA không dùng Client Secret.*
 
-![Tổng quan 3 nhóm phân quyền RBAC trên Cognito]({{< relurl "images/bao-workshop/5.15_3-cognito-groups.png" >}})
+![Tổng quan 3 nhóm phân quyền RBAC trên Cognito]({{< relurl "images/workshop-evidence/5.7-cognito/09-cognito-rbac-groups-overview.png" >}})
 
 *Hình 5.7-3. Ba nhóm phân quyền `admin`, `head`, `teacher` với Precedence `1 → 2 → 3`.*
 

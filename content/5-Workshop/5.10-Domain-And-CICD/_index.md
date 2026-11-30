@@ -15,9 +15,9 @@ With **GitHub OIDC & the 2 S3 Artifact Buckets (`5.4`)**, **RDS (`5.5`)**, **SQS
 
 | Area | Active Deployed Configuration | Evidence & Runbook Reference |
 | :--- | :--- | :--- |
-| **HTTPS Entry Point** | `https://app.<your-domain>/` DNS `A` record pointing to Elastic IP `<ELASTIC_IP>` | Nginx + Let's Encrypt (Certbot HTTP-01) on `aem-exammaker-ec2` ([`docs/aws-o4-domain-https.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o4-domain-https.md)) |
-| **Artifact Storage (S3)** | `aem-dev-frontend-artifacts-<unique-suffix>` & `aem-dev-backend-artifacts-<unique-suffix>` | 2 private S3 buckets in `ap-southeast-1` ([`docs/aws-o7-frontend-cicd.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o7-frontend-cicd.md)) |
-| **CI/CD Automation** | `GitHub Actions → S3 → SSM Run Command → EC2` | Keyless OIDC federation assuming `aem-github-frontend-deploy-role` & `aem-github-backend-deploy-role` ([`docs/aws-o6-github-oidc.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o6-github-oidc.md)) |
+| **HTTPS Entry Point** | `https://app.<your-domain>/` DNS `A` record pointing to Elastic IP `<ELASTIC_IP>` | Nginx + Let's Encrypt (Certbot HTTP-01) on `aem-exammaker-ec2` ([Deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o4-domain-https.md)) |
+| **Artifact Storage (S3)** | `aem-dev-frontend-artifacts-<unique-suffix>` & `aem-dev-backend-artifacts-<unique-suffix>` | 2 private S3 buckets in `ap-southeast-1` ([Deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o7-frontend-cicd.md)) |
+| **CI/CD Automation** | `GitHub Actions → S3 → SSM Run Command → EC2` | Keyless OIDC federation assuming `aem-github-frontend-deploy-role` & `aem-github-backend-deploy-role` ([Deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o6-github-oidc.md)) |
 | **Migration, Seed & Rollback** | Runs `efbundle` before switching `current` symlink; verifies `/health` | Retains up to **5 recent releases** on EC2 for automatic rollback ([`docs/runbooks/cd-backend.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cd-backend.md)) |
 | **CloudFront Decision** | No CloudFront / ALB / Route 53 Hosted Zone in active deployment | Removed on 27 Nov 2026 to preserve the \$200 budget and streamline operations |
 
@@ -120,11 +120,8 @@ server {
 
 > **Routing & Security Note:**
 > - Nginx forwards `/api/*` to `127.0.0.1:5000` without stripping the `/api` prefix (all application REST routes live under `/api/v1/...`).
-> - The Kestrel health probe `/health` (`http://127.0.0.1:5000/health`) is **bound strictly to loopback on EC2** for deployment/rollback verification and is **not exposed publicly through Nginx** (`docs/context.md` section 5.3).
+> - The Kestrel health probe `/health` (`http://127.0.0.1:5000/health`) is **bound strictly to loopback on EC2** for deployment/rollback verification and is **not exposed publicly through Nginx** (the project specification section 5.3).
 
-![EC2 host serving as the active HTTPS delivery origin]({{< relurl "images/bao-workshop/5.12_2-ec2-instance-overview.png" >}})
-
-*Figure 5.10-1. The `aem-exammaker-ec2` instance serving as the active HTTPS delivery host.*
 
 ---
 
@@ -237,7 +234,7 @@ env:
   FRONTEND_PUBLIC_URL: ${{ vars.FRONTEND_PUBLIC_URL }}
   NEXT_PUBLIC_COGNITO_DOMAIN: ${{ vars.NEXT_PUBLIC_COGNITO_DOMAIN }}
   NEXT_PUBLIC_COGNITO_CLIENT_ID: ${{ vars.NEXT_PUBLIC_COGNITO_CLIENT_ID }}
-  # Optional: school name printed on exam sheets (B10); unset omits the line.
+  # Optional: school name printed on exam sheets ; unset omits the line.
   NEXT_PUBLIC_SCHOOL_NAME: ${{ vars.NEXT_PUBLIC_SCHOOL_NAME }}
 
 jobs:
@@ -612,13 +609,7 @@ jobs:
           fi
 ```
 
-![Private S3 buckets storing frontend and backend release artifacts]({{< relurl "images/bao-workshop/5.13_1-s3-buckets.png" >}})
 
-*Figure 5.10-2. Private S3 buckets storing versioned Frontend and Backend release archives.*
-
-![GitHub Actions workflow run history]({{< relurl "images/bao-workshop/5.14_3-actions-runs.png" >}})
-
-*Figure 5.10-3. GitHub Actions workflow history confirming successful CI, Backend, and Frontend deployments on `main`.*
 
 ---
 
@@ -631,7 +622,7 @@ During Backend deployment on EC2, `deploy-on-ec2.sh` reads `/exammaker/dev/Conne
 - Automatically **seeds the GDPT 2018 curriculum catalog** ([`docs/catalog-seed-draft.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/catalog-seed-draft.md)) comprising **4 academic departments**, **4 subjects** (*Mathematics, Physics, Chemistry, Biology*), and **82 curriculum topics** across grades 10–12.
 - After `efbundle` succeeds and the symlink switches, the script restarts `exammaker-api` and `exammaker-worker` and probes `curl -fsS http://127.0.0.1:5000/health` for up to 30 seconds (automatically rolling back to the previous release if the health check fails).
 
-#### B. Bootstrapping the First Administrator (`ExamMaker.Bootstrap` — `docs/context.md` section 3.3)
+#### B. Bootstrapping the First Administrator (`ExamMaker.Bootstrap` — the project specification section 3.3)
 
 Because Cognito self-registration is disabled (`AllowAdminCreateUserOnly = true`) and no public API endpoint permits privilege escalation, the **first Administrator account** is provisioned once via the dedicated CLI tool `tools/ExamMaker.Bootstrap` ([`docs/a4-user-management.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/a4-user-management.md)):
 
@@ -655,3 +646,6 @@ Remove-Item Env:Bootstrap__Email, Env:Bootstrap__FullName -ErrorAction SilentlyC
 {{% /notice %}}
 
 The complete YAML above is copied from project revision `27c2ce7`; it belongs to the application repository, not this report website. Set repository variables for the deployment environment. A comment-only `run:` step is not deployment evidence. CI and the two deployment workflows are independently triggered on pushes to `main`; the deploy workflows do not automatically wait for CI through cross-workflow `needs`/`workflow_run`.
+
+
+See host screenshots in [section 5.9](../5.9-ec2-ssm-runtime/) and bucket screenshots in [section 5.4](../5.4-iam-and-s3/). Actions evidence is linked in [section 5.13](../5.13-operational-evidence/); a reused screenshot is not another test run.

@@ -14,7 +14,7 @@ Toàn bộ các mục thực hành từ **`5.3` đến `5.12`** đã được g�
 
 #### Sơ đồ Kiến trúc AWS Tổng thể (AWS Architecture Diagram)
 
-![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM]({{< relurl "images/bao-workshop/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png" >}})
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM]({{< relurl "images/workshop-evidence/5.1-workshop-overview/01-ai-exam-maker-aws-architecture-numbered-116-cognito-nginx-api-and-worker.png" >}})
 
 *Hình 1. Sơ đồ kiến trúc AWS tổng thể của AI Exam Maker (đánh số 1–16) triển khai tại ap-southeast-1 (Singapore), kết hợp Next.js, .NET 10 API & Worker, SQS, Bedrock, RDS PostgreSQL và CI/CD qua GitHub OIDC & SSM.*
 
@@ -32,7 +32,7 @@ Toàn bộ các mục thực hành từ **`5.3` đến `5.12`** đã được g�
 10. [5.10. Kiến trúc Phân phối Domain HTTPS (Nginx) & Pipeline CI/CD](5.10-domain-and-cicd/)
 11. [5.11. Thiết lập Cảnh báo Amazon SNS & Giám sát CloudWatch](5.11-cloudwatch-and-sns/)
 12. [5.12. Kiểm soát Chi phí với AWS Budgets (\$200/Quý)](5.12-aws-budgets/)
-13. [5.13. Kiểm thử, Đo lường & Minh chứng Vận hành (Testing, Validation & Operational Evidence)](5.13-testing-and-demo/)
+13. [5.13. Kiểm thử, Đo lường & Minh chứng Vận hành (Testing, Validation & Operational Evidence)](5.13-operational-evidence/)
 14. [5.14. Dọn dẹp tài nguyên (Clean up)](5.14-cleanup/)
 
 Nội dung Workshop được sử dụng lại với sự cho phép từ [Workshop của Trần Gia Bảo](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/), bản nguồn `e6cb406`.

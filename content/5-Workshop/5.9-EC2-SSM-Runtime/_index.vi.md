@@ -28,13 +28,13 @@ Sau khi đã hoàn tất **VPC & Security Group `aem-ec2-sg` (`5.3`)**, **IAM Ro
 1. Mở **EC2 → Instances**, khởi tạo (hoặc chọn kiểm tra) máy chủ **`aem-exammaker-ec2`** đặt trong VPC `aem-demo-vpc`, Subnet `aem-public-a` (`ap-southeast-1a`), gắn Security Group `aem-ec2-sg` (tạo ở Mục 5.3) và IAM Instance Profile `aem-exammaker-ec2-role` (tạo ở Mục 5.4).
 2. Xác nhận máy chủ ở trạng thái **`Running`**, `Status check: 3/3 checks passed` và loại máy là **`t4g.small`**:
 
-![Máy chủ EC2 aem-exammaker-ec2 ở trạng thái Running]({{< relurl "images/bao-workshop/5.12_1-ec2-instance.png" >}})
+![Máy chủ EC2 aem-exammaker-ec2 ở trạng thái Running]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/01-running-ec2-instance-aem-exammaker-ec2.png" >}})
 
 *Hình 5.9-1. Máy chủ `aem-exammaker-ec2` (`t4g.small`) ở trạng thái Running và vượt qua đầy đủ các bài kiểm tra sức khỏe.*
 
 3. Tại tab **Details / Overview** của instance, kiểm tra địa chỉ Public IPv4 (`<ELASTIC_IP>`), Private IPv4 (`10.20.1.x`), Availability Zone (`ap-southeast-1a`) và IAM Role gắn kèm:
 
-![Tổng quan thông tin mạng và định danh của EC2 aem-exammaker-ec2]({{< relurl "images/bao-workshop/5.12_2-ec2-instance-overview.png" >}})
+![Tổng quan thông tin mạng và định danh của EC2 aem-exammaker-ec2]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/02-ec2-instance-overview.png" >}})
 
 *Hình 5.9-2. Tổng quan máy chủ `aem-exammaker-ec2` với địa chỉ mạng và cấu hình runtime.*
 
@@ -46,7 +46,7 @@ Sau khi đã hoàn tất **VPC & Security Group `aem-ec2-sg` (`5.3`)**, **IAM Ro
 
 Chuyển sang tab **Storage** của máy chủ `aem-exammaker-ec2`, xác nhận thiết bị gốc là `/dev/xvda`, loại ổ cứng **`gp3`**, dung lượng **`30 GiB`** (`3,000 IOPS`, `125 MiB/s`) và trạng thái **`Encrypted: Yes`**:
 
-![Kiểm tra ổ đĩa gốc EBS 30 GiB gp3 đã mã hóa]({{< relurl "images/bao-workshop/5.12_3-ebs-volume.png" >}})
+![Kiểm tra ổ đĩa gốc EBS 30 GiB gp3 đã mã hóa]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/03-ebs-volume-overview.png" >}})
 
 *Hình 5.9-3. Ổ đĩa gốc EBS `30 GiB gp3` của máy chủ đã được bật mã hóa.*
 
@@ -63,7 +63,7 @@ Chuyển sang tab **Storage** của máy chủ `aem-exammaker-ec2`, xác nhận 
 2. Xác nhận máy chủ **`aem-exammaker-ec2`** hiển thị trạng thái **`Connection status: Online`** với SSM Agent phiên bản `3.3.5828.0`.
 3. Khi cần truy cập terminal máy chủ để kiểm tra dịch vụ `nginx`, `exammaker-api.service` hoặc `exammaker-worker.service`, đội kỹ thuật bấm trực tiếp **Start session (Session Manager)** trên trình duyệt hoặc AWS CLI mà không cần mở cổng TCP 22 hay giữ file `.pem` SSH key.
 
-![Máy chủ aem-exammaker-ec2 hiển thị Online trong Systems Manager Fleet Manager]({{< relurl "images/bao-workshop/5.12_4-ssm-managed-node.png" >}})
+![Máy chủ aem-exammaker-ec2 hiển thị Online trong Systems Manager Fleet Manager]({{< relurl "images/workshop-evidence/5.9-ec2-ssm-runtime/04-ssm-managed-node-overview.png" >}})
 
 *Hình 5.9-4. Systems Manager Fleet Manager xác nhận `aem-exammaker-ec2` đang ở trạng thái Online.*
 

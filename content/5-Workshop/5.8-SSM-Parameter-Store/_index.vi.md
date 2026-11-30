@@ -31,7 +31,7 @@ Hệ thống Parameter Store cần lưu chính xác **Endpoint & mật khẩu c�
   * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
   * *Tier:* `Standard` (tối đa 10.000 parameters, kích thước ≤ 4 KB, chi phí **\$0**)
 
-![Tạo tham số /exammaker/dev/Bedrock/ModelId ở Tier Standard]({{< relurl "images/bao-workshop/5-Workshop/5.5-SSM-Parameter-Store/11.png" >}})
+![Tạo tham số /exammaker/dev/Bedrock/ModelId ở Tier Standard]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/01-create-parameter-exammaker-dev-bedrock-modelid-on-standard-tier.png" >}})
 
 #### Bước 2: Chọn Type & Giá trị cho `/exammaker/dev/Bedrock/ModelId`
 
@@ -40,7 +40,7 @@ Hệ thống Parameter Store cần lưu chính xác **Endpoint & mật khẩu c�
 * *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (chuyển sang `global.anthropic.claude-sonnet-4-6` khi demo mà không cần sửa mã nguồn).
 * Bấm **Create parameter**.
 
-![Cấu hình Type String và giá trị Bedrock ModelId]({{< relurl "images/bao-workshop/5-Workshop/5.5-SSM-Parameter-Store/11.2.png" >}})
+![Cấu hình Type String và giá trị Bedrock ModelId]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/02-configure-string-type-and-bedrock-modelid-value.png" >}})
 
 ---
 
@@ -64,7 +64,7 @@ Hệ thống chuẩn hóa đúng **33 tham số** chia thành **2 nhánh phân q
 | **CloudWatch (`5.11`)** | `/exammaker/dev/CloudWatch/{LogGroupName,MetricNamespace}` | `2` | `String` | `/exammaker/dev/app` và `ExamMaker/Dev` |
 | **Ops Secrets (Cô lập)** | `/exammaker-ops/dev/Rds/MasterPassword`<br>`/exammaker-ops/dev/Origin/VerifySecret` | `2` | **`SecureString`** | Lưu mật khẩu gốc DB và secret nội bộ OPS ngoài phạm vi đọc của EC2 role |
 
-![Xác nhận danh sách tham số trên SSM Parameter Store]({{< relurl "images/bao-workshop/5-Workshop/5.5-SSM-Parameter-Store/12.png" >}})
+![Xác nhận danh sách tham số trên SSM Parameter Store]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/03-verify-parameters-in-ssm-parameter-store.png" >}})
 
 ---
 
@@ -105,3 +105,6 @@ aws ssm get-parameters-by-path \
 Với AWS managed key `alias/aws/ssm`, chính sách mặc định của key cấp khả năng Decrypt cho principal trong cùng tài khoản; quyền đọc vẫn bị giới hạn bởi SSM/IAM và explicit deny. Vì vậy template runtime không cần thêm một statement `kms:Decrypt` riêng chỉ cho key mặc định này. Nếu chuyển sang customer managed key, phải cấp `kms:Decrypt` trên đúng ARN key và kiểm tra key policy; không dùng wildcard cho mọi key. Xem [tài liệu AWS về quyền Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html).
 
 Ở revision `27c2ce7`, script setup/verify vẫn tạo hoặc kiểm tra `Origin/VerifySecret`; Workshop tiếp tục ghi nhận 33 tham số để khớp code, không âm thầm đổi thành 32. Để loại bỏ key: cập nhật cả setup, verify, runbook và inventory trong repository ứng dụng; chạy kiểm tra lại để không còn phụ thuộc; sau đó người vận hành mới xóa key trên AWS. Khi hoàn tất thay đổi đó, inventory sẽ là 31 application + 1 ops (32 tổng, 30 String + 2 SecureString). Việc xóa secret và sửa repository ứng dụng chưa được thực hiện trong lần chỉnh website này.
+
+
+**Theo dõi gỡ secret cũ:** người giữ tài khoản AWS chịu trách nhiệm. Hạn xử lý: trước buổi nghiệm thu cuối, sau khi cập nhật và kiểm tra setup/verify trong repository ứng dụng. Ngày xóa thực tế: chưa xác nhận. Chưa đổi inventory thành 32 khi script vẫn kiểm tra key này; không coi ghi chú này là bằng chứng đã xóa.
