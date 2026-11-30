@@ -8,7 +8,7 @@ aliases:
   - "/en/5-workshop/5.15-section/"
 ---
 
-In this unified authentication section (consolidating Cognito setup and O8 verification), we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (free up to ≤ 10,000 MAU), register a browser-safe **Public Single-Page Application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE (with no Client Secret), register both `localhost` and production `https://app.<your-domain>/auth/callback/` URLs, and create the 3 RBAC role groups (`admin`, `head`, `teacher`).
+In this unified authentication section (consolidating Cognito setup and Cognito setup verification), we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (free up to ≤ 10,000 MAU), register a browser-safe **Public Single-Page Application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE (with no Client Secret), register both `localhost` and production `https://app.<your-domain>/auth/callback/` URLs, and create the 3 RBAC role groups (`admin`, `head`, `teacher`).
 
 ---
 

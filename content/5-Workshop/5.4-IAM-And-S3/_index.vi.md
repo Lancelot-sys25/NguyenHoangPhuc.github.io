@@ -41,8 +41,8 @@ Mở **AWS IAM → Roles** và lọc theo tiền tố `aem-` để khởi tạo 
    - Gắn AWS managed policy **`AmazonSSMManagedInstanceCore`** để vận hành máy chủ qua **SSM Session Manager & Run Command** mà không cần mở cổng 22 SSH.
    - Gắn inline policy theo đúng mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json):
      - **SQS (`SqsJobQueue`):** chỉ cho phép `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, `sqs:GetQueueAttributes` trên ARN hàng đợi chính `exammaker-dev-ai-jobs` (không cấp quyền xóa/purge queue và không cấp quyền đọc DLQ).
-     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (`docs/context.md` §14).
-     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** cấp các quyền `cognito-idp:Admin*` và `ListUsers`/`ListGroups` giới hạn chặt vào đúng ARN của User Pool `exammaker-dev-users`.
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (`docs/context.md` mục 14).
+     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** liệt kê rõ các thao tác quản trị user/group cần thiết cùng `ListGroups` và `ListUsers`, giới hạn theo ARN user pool. Không cấp wildcard `cognito-idp:Admin*`.
      - **SSM Parameter Store (`ReadConfiguredParameters`):** chỉ đọc (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) dưới nhánh ứng dụng `/exammaker/dev` và `/exammaker/dev/*` (tuyệt đối không cấp quyền trên nhánh `/exammaker-ops/dev/*`).
      - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** cấp quyền `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` trên Log Group `/exammaker/dev/app` và `cloudwatch:PutMetricData` gắn điều kiện `StringEquals` khóa chặt `cloudwatch:namespace == "ExamMaker/Dev"`.
      - **S3 Artifact Read (`ReadBackendReleaseArtifacts`):** chỉ đọc (`s3:GetObject`) trên gói release để tải về giải nén khi deploy.
@@ -294,6 +294,39 @@ Policy của `aem-github-backend-deploy-role` ([`infra/iam/github-actions-backen
 }
 ```
 
+#### D. Policy riêng cho role deploy frontend
+
+Gắn policy sau cho `aem-github-frontend-deploy-role`. Thay `${FRONTEND_ARTIFACTS_BUCKET_ARN}`, `${AWS_REGION}` và `${EC2_INSTANCE_ARN}` bằng tài nguyên thực tế. Role này chỉ upload vào `frontend/releases/*`, gửi lệnh tới đúng EC2 với document được nêu và đọc kết quả command. EC2 tải release bằng instance role có `s3:GetObject`; hai role có nhiệm vụ khác nhau.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageFrontendObjects",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "${FRONTEND_ARTIFACTS_BUCKET_ARN}/frontend/releases/*"
+    },
+    {
+      "Sid": "SendFrontendDeployCommand",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:${AWS_REGION}::document/AWS-RunShellScript",
+        "${EC2_INSTANCE_ARN}"
+      ]
+    },
+    {
+      "Sid": "ReadFrontendDeployCommandResult",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
 ![Kiểm tra danh sách 3 IAM Roles aem-* trên AWS IAM]({{< relurl "images/bao-workshop/5.14_2-iam-roles.png" >}})
 
 *Hình 5.4-2. Danh sách 3 IAM Roles tiền tố `aem-` gồm 1 EC2 runtime role và 2 GitHub OIDC deploy roles.*
@@ -404,3 +437,5 @@ aws s3api list-buckets --query 'Buckets[?contains(Name, `aem`) || contains(Name,
 {{% /notice %}}
 
 **Bổ sung quyền runtime cho frontend:** thay `${FRONTEND_ARTIFACTS_BUCKET_ARN}` bằng ARN bucket frontend thực tế. EC2 cần `s3:GetObject` trên `frontend/releases/*` để tải cả archive, checksum và script; chỉ có quyền bucket backend sẽ làm frontend deploy lỗi `AccessDenied`. JSON trust policy phía trên dùng `StringEquals` và immutable `sub`; giữ đúng `workflow=Deploy frontend` hoặc `Deploy backend` cho từng role, không đổi thành wildcard `StringLike`. Điều kiện `bedrock:InferenceProfileArn` trong policy Bedrock phải được giữ nguyên.
+
+[Policy nguồn của role frontend](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-frontend-deploy-policy.example.json).

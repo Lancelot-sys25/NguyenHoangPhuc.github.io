@@ -41,8 +41,8 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to create and verify all 
    - Attaches AWS managed policy **`AmazonSSMManagedInstanceCore`** for SSH-free administration via **SSM Session Manager & Run Command** (port 22 remains closed).
    - Attaches a scoped inline Least-Privilege policy matching [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json):
      - **SQS (`SqsJobQueue`):** grants `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, and `sqs:GetQueueAttributes` strictly on the main `exammaker-dev-ai-jobs` queue ARN (no purge/delete queue permissions and no direct DLQ access).
-     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** grants `bedrock:InvokeModel` strictly on the **2 approved inference profile ARNs** (`Claude Haiku 4.5` for dev and `Claude Sonnet 4.6` for demo), while the foundation-model statement enforces an **`ArnEquals` condition on `bedrock:InferenceProfileArn`** so the role cannot invoke unapproved or more expensive Claude models directly (`docs/context.md` §14).
-     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** scopes `cognito-idp:Admin*` and `ListUsers`/`ListGroups` strictly to the `exammaker-dev-users` User Pool ARN.
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** grants `bedrock:InvokeModel` strictly on the **2 approved inference profile ARNs** (`Claude Haiku 4.5` for dev and `Claude Sonnet 4.6` for demo), while the foundation-model statement enforces an **`ArnEquals` condition on `bedrock:InferenceProfileArn`** so the role cannot invoke unapproved or more expensive Claude models directly (`docs/context.md` section 14).
+     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** explicitly lists required user/group administration actions plus `ListGroups` and `ListUsers`, scoped to the user pool ARN. It does not grant the wildcard `cognito-idp:Admin*`.
      - **SSM Parameter Store (`ReadConfiguredParameters`):** read-only access (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) under `/exammaker/dev` and `/exammaker/dev/*` (isolated from `/exammaker-ops/dev/*`).
      - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` on `/exammaker/dev/app` and `cloudwatch:PutMetricData` conditioned on `cloudwatch:namespace == "ExamMaker/Dev"`.
      - **S3 Artifact Read (`ReadBackendReleaseArtifacts`):** `s3:GetObject` on release artifacts for deployment extraction.
@@ -294,6 +294,39 @@ The `aem-github-backend-deploy-role` policy ([`infra/iam/github-actions-backend-
 }
 ```
 
+#### D. Separate frontend deployment-role policy
+
+Attach this policy to `aem-github-frontend-deploy-role`. Substitute the actual `${FRONTEND_ARTIFACTS_BUCKET_ARN}`, `${AWS_REGION}` and `${EC2_INSTANCE_ARN}`. It uploads only to `frontend/releases/*`, invokes the specified document on the intended EC2 instance, and reads command results. EC2 downloads through its own instance-role `s3:GetObject` permission; these are separate roles.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageFrontendObjects",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "${FRONTEND_ARTIFACTS_BUCKET_ARN}/frontend/releases/*"
+    },
+    {
+      "Sid": "SendFrontendDeployCommand",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:${AWS_REGION}::document/AWS-RunShellScript",
+        "${EC2_INSTANCE_ARN}"
+      ]
+    },
+    {
+      "Sid": "ReadFrontendDeployCommandResult",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
 ![Verify all 3 aem-* IAM Roles in AWS IAM]({{< relurl "images/bao-workshop/5.14_2-iam-roles.png" >}})
 
 *Figure 5.4-2. IAM Roles filtered by `aem-`, showing the EC2 runtime role and both GitHub OIDC deploy roles.*
@@ -404,3 +437,5 @@ aws s3api list-buckets --query 'Buckets[?contains(Name, `aem`) || contains(Name,
 {{% /notice %}}
 
 **Frontend runtime permission:** replace `${FRONTEND_ARTIFACTS_BUCKET_ARN}` with the actual frontend bucket ARN. EC2 needs `s3:GetObject` on `frontend/releases/*` for the archive, checksum and script; backend-only access can cause frontend deployment to fail with `AccessDenied`. The trust policy above uses `StringEquals` and an immutable `sub`; retain the correct `workflow=Deploy frontend` or `Deploy backend` for each role instead of wildcard `StringLike`. Preserve the Bedrock `bedrock:InferenceProfileArn` condition.
+
+[Frontend role policy source](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-frontend-deploy-policy.example.json).

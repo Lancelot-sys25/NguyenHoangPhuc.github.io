@@ -7,7 +7,7 @@ aliases:
   - "/vi/5-workshop/5.10-section/"
 ---
 
-Sau khi đã có **GitHub OIDC & 2 S3 Artifact Buckets (`5.4`)**, **RDS (`5.5`)**, **SQS (`5.6`)**, **Cognito (`5.7`)**, **SSM Parameter Store (`5.8`)** và **máy chủ EC2 `aem-exammaker-ec2` đã Online trên SSM (`5.9`)**, trong phần này (hợp nhất O4, O6, O7, O15) chúng ta thiết lập chứng chỉ HTTPS qua **Certbot & Nginx** cho tên miền `app.<your-domain>`, cài đặt 2 dịch vụ **systemd** (`exammaker-api` & `exammaker-worker`), thực thi pipeline **GitHub Actions CI/CD** (kèm **EF Core Migration Bundle** & **Catalog Seed**) và chạy công cụ **Bootstrap Admin đầu tiên**.
+Sau khi đã có **GitHub OIDC & 2 S3 Artifact Buckets (`5.4`)**, **RDS (`5.5`)**, **SQS (`5.6`)**, **Cognito (`5.7`)**, **SSM Parameter Store (`5.8`)** và **máy chủ EC2 `aem-exammaker-ec2` đã Online trên SSM (`5.9`)**, trong phần này (hợp nhất tên miền và HTTPS, GitHub OIDC, triển khai frontend, triển khai backend) chúng ta thiết lập chứng chỉ HTTPS qua **Certbot & Nginx** cho tên miền `app.<your-domain>`, cài đặt 2 dịch vụ **systemd** (`exammaker-api` & `exammaker-worker`), thực thi pipeline **GitHub Actions CI/CD** (kèm **EF Core Migration Bundle** & **Catalog Seed**) và chạy công cụ **Bootstrap Admin đầu tiên**.
 
 ---
 
@@ -120,7 +120,7 @@ server {
 
 > **Lưu ý kiến trúc bảo mật đường dẫn:**
 > - Nginx giữ nguyên tiền tố `/api/` khi chuyển tiếp vào `127.0.0.1:5000` (các REST endpoints thực tế của ứng dụng nằm dưới `/api/v1/...`).
-> - Endpoint kiểm tra sức khỏe nội bộ `/health` trên Kestrel (`http://127.0.0.1:5000/health`) **chỉ mở ở loopback trên EC2** cho script deploy/rollback kiểm tra, **không mở ra Internet qua Nginx** (`docs/context.md` §5.3).
+> - Endpoint kiểm tra sức khỏe nội bộ `/health` trên Kestrel (`http://127.0.0.1:5000/health`) **chỉ mở ở loopback trên EC2** cho script deploy/rollback kiểm tra, **không mở ra Internet qua Nginx** (`docs/context.md` mục 5.3).
 
 ![Máy chủ EC2 aem-exammaker-ec2 đóng vai trò Delivery Host phục vụ HTTPS qua Nginx]({{< relurl "images/bao-workshop/5.12_2-ec2-instance-overview.png" >}})
 
@@ -631,7 +631,7 @@ Trong bước triển khai Backend trên EC2, script `deploy-on-ec2.sh` đọc c
 - Tự động **seed danh mục chuẩn GDPT 2018** (từ [`docs/catalog-seed-draft.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/catalog-seed-draft.md)) gồm **4 tổ chuyên môn**, **4 môn học** (*Toán, Vật lí, Hóa học, Sinh học*) và **82 chương** từ khối 10 đến khối 12.
 - Sau khi `efbundle` hoàn tất và đổi symlink, script khởi động lại `exammaker-api` & `exammaker-worker`, đồng thời kiểm tra `curl -fsS http://127.0.0.1:5000/health` trong 30 giây (nếu thất bại sẽ tự động rollback symlink về bản liền trước).
 
-#### B. Tạo Tài khoản Quản trị viên Đầu tiên (`ExamMaker.Bootstrap` — `docs/context.md` §3.3)
+#### B. Tạo Tài khoản Quản trị viên Đầu tiên (`ExamMaker.Bootstrap` — `docs/context.md` mục 3.3)
 
 Vì Cognito User Pool đã tắt tự đăng ký (`AllowAdminCreateUserOnly = true`) và không có API công khai nào cho phép tự nâng quyền, tài khoản **Admin đầu tiên** được khởi tạo một lần duy nhất bằng công cụ CLI chuyên biệt `tools/ExamMaker.Bootstrap` ([`docs/a4-user-management.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/a4-user-management.md)):
 

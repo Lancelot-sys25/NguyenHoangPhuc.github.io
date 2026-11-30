@@ -7,7 +7,7 @@ aliases:
   - "/vi/5-workshop/5.11-section/"
 ---
 
-Sau khi các tài nguyên hạ tầng (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) và ứng dụng (**API & Worker `5.10`**) đã đi vào hoạt động, trong phần này chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động theo [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (dự trù **\$1.50/tháng** hay **\$3.00/2 tháng** trong bảng dự toán `context.md` §6 cho log, metric và alarm): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters khớp định dạng log **Serilog**, và đúng **10/10 Standard CloudWatch Alarms**.
+Sau khi các tài nguyên hạ tầng (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) và ứng dụng (**API & Worker `5.10`**) đã đi vào hoạt động, trong phần này chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động theo [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (dự trù **\$1.50/tháng** hay **\$3.00/2 tháng** trong bảng dự toán `context.md` mục 6 cho log, metric và alarm): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters khớp định dạng log **Serilog**, và đúng **10/10 Standard CloudWatch Alarms**.
 
 {{% notice info %}}
 **Tại sao bước `5.11` đặt sau `5.4 (IAM)`, `5.5 (RDS)`, `5.6 (SQS)`, `5.9 (EC2)` và `5.10 (CI/CD App)`?**
@@ -134,7 +134,7 @@ Tất cả 10 cảnh báo đều dùng độ phân giải chuẩn (`Period = 300
 
 {{% notice info %}}
 **Giải thích hành vi Alarm `exammaker-dev-worker-heartbeat` khi tắt EC2 ban đêm (23:00–07:00):**
-- Theo yêu cầu tại `docs/context.md` §10 (*"không có heartbeat → cảnh báo"*), alarm `exammaker-dev-worker-heartbeat` mặc định đặt `TreatMissingData = breaching`. Khi dừng EC2 vào lúc 23:00 theo lịch tiết kiệm chi phí 16 giờ/ngày, CloudWatch chỉ gửi **đúng 1 email duy nhất** tại thời điểm chuyển trạng thái `OK → ALARM` (không gửi lặp lại mỗi 5 phút trong suốt đêm).
+- Theo yêu cầu tại `docs/context.md` mục 10 (*"không có heartbeat → cảnh báo"*), alarm `exammaker-dev-worker-heartbeat` mặc định đặt `TreatMissingData = breaching`. Khi dừng EC2 vào lúc 23:00 theo lịch tiết kiệm chi phí 16 giờ/ngày, CloudWatch chỉ gửi **đúng 1 email duy nhất** tại thời điểm chuyển trạng thái `OK → ALARM` (không gửi lặp lại mỗi 5 phút trong suốt đêm).
 - Để không nhận email cảnh báo này khi chủ động tắt máy ban đêm, người vận hành có thể:
   1. Tạm tắt action của alarm trước khi dừng EC2 và bật lại vào buổi sáng:
      ```bash
@@ -172,3 +172,48 @@ aws cloudwatch describe-alarms \
 {{% /notice %}}
 
 **Chính sách heartbeat được chọn:** giữ `TreatMissingData=breaching` theo code dự án. Khi dừng EC2 ban đêm, chấp nhận email khi alarm chuyển từ OK sang ALARM; không gửi lặp mỗi 5 phút nếu trạng thái không đổi. Nếu có lịch bảo trì, có thể tạm tắt alarm actions rồi bật lại khi khởi động, như lệnh bên trên. Không dùng `notBreaching` lâu dài vì sẽ che tình huống worker mất heartbeat ngoài kế hoạch. Ảnh “10/10 OK” là trạng thái tại thời điểm chụp; cần lưu alarm history và email nhận được cho lần kiểm thử hiện tại. Sau khi cấu hình log, kiểm tra file có dữ liệu mới, log stream nhận được và metric heartbeat xuất hiện.
+
+### 5. Giới hạn dung lượng log trên EC2
+
+Sau khi tạo hai file log theo bước trên, dùng cấu hình logrotate riêng và timer kiểm tra mỗi giờ. `daily` xoay định kỳ; `maxsize 10M` được đánh giá khi timer chạy, không phải giới hạn tức thời. Giữ bảy bản xoay, nén bản cũ; theo dõi dung lượng EBS và tốc độ sinh log vì burst lớn vẫn có thể đầy đĩa giữa hai lần kiểm tra.
+
+```bash
+sudo dnf install -y logrotate
+sudo chown exammaker:exammaker /var/log/exammaker/api.log /var/log/exammaker/worker.log
+sudo install -d -m 0755 /var/lib/logrotate
+sudo tee /etc/exammaker/logrotate.conf >/dev/null <<'ROTATE'
+/var/log/exammaker/api.log /var/log/exammaker/worker.log {
+    daily
+    maxsize 10M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su exammaker exammaker
+}
+ROTATE
+sudo tee /etc/systemd/system/exammaker-logrotate.service >/dev/null <<'UNIT'
+[Unit]
+Description=Rotate AI Exam Maker application logs
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate -s /var/lib/logrotate/exammaker.status /etc/exammaker/logrotate.conf
+UNIT
+sudo tee /etc/systemd/system/exammaker-logrotate.timer >/dev/null <<'UNIT'
+[Unit]
+Description=Check AI Exam Maker log rotation hourly
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+sudo logrotate --debug /etc/exammaker/logrotate.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now exammaker-logrotate.timer
+systemctl list-timers exammaker-logrotate.timer
+```
+
+`copytruncate` giữ file descriptor của systemd mở nhưng có một khoảng đua có thể mất vài dòng log; không dùng cách này làm bảo đảm audit không mất dữ liệu. Agent tiếp tục đọc file đang ghi. Khi cần độ tin cậy cao hơn, dùng cơ chế chuyển journal hoặc dịch vụ ghi log có hỗ trợ rotate/reopen. Cấu hình đặt ở `/etc/exammaker/` để tránh bị chạy lại bởi logrotate toàn hệ thống với state khác. Lệnh debug chỉ kiểm cấu hình, chưa thực hiện xoay.

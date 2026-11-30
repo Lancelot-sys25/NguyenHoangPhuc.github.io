@@ -9,6 +9,12 @@ aliases:
 
 This page separates **GitHub evidence that was checked** from **AWS checks that must run in the team's environment**. Do not present illustrative output, invented timestamps or trace IDs as measured results.
 
+## Team demonstration video
+
+[▶ Watch the AI Exam Maker demonstration](https://youtu.be/qy_g-Be9Zm4).
+
+The team supplied this demonstration video. Its contents could not be reviewed/verified during this edit, so no timestamps or claim that every AWS check passed are assigned. During acceptance, identify login, job generation, review, publication and PDF printing in the recording; AWS script output and notification delivery still need separate evidence.
+
 ## 1. Checked CI and deployment evidence
 
 At commit `27c2ce7`, the [CI run dated 30 November 2026](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183872) completed successfully. The [Backend job log](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183872/job/141798109901) records:
@@ -58,7 +64,7 @@ systemctl is-active exammaker-api exammaker-worker
 Expect health HTTP 200 and both services active. Health is on Kestrel loopback and is not exposed through Nginx. From an external machine:
 
 ```bash
-APP_URL="https://app.khaothiai.xyz"
+APP_URL="https://app.example.invalid"
 curl -sI "$APP_URL/"
 curl -i "$APP_URL/api/v1/me"
 ```
@@ -94,6 +100,6 @@ Test 429 beyond the default five requests/minute/user, quota failure states and 
 | --- | --- |
 | CI and both deployment workflows | Specific run URLs and commit in section 1 |
 | AWS scripts, HTTP endpoints and SNS | Actual output/logs from the team's environment still required |
-| Browser login and complete business workflow | Recording or screenshots/results from an actual test session still required |
+| Browser login and complete business workflow | Team-supplied video linked above; verify its coverage during acceptance |
 
-No walkthrough video or new AWS output was supplied in this edit to establish full demo completion. Add the team's evidence before marking it complete; do not invent video URLs or reuse illustrative output as measured results.
+The team-supplied demonstration video is now linked above. No new AWS output was supplied in this edit to establish every infrastructure check passed; retain actual verification logs and notification results before marking those checks complete. Illustrative output is not measured evidence.

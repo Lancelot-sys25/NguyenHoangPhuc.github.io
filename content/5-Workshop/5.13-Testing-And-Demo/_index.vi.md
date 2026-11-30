@@ -9,6 +9,12 @@ aliases:
 
 Phần này phân biệt **bằng chứng đã đối chiếu trên GitHub** với **phép thử AWS cần chạy tại môi trường của nhóm**. Không dùng output minh họa, ngày giờ hoặc trace ID tự tạo làm kết quả thực nghiệm.
 
+## Video demo của nhóm
+
+[▶ Xem video demo AI Exam Maker](https://youtu.be/qy_g-Be9Zm4).
+
+Video do nhóm cung cấp là tài liệu demo bổ sung. Lần chỉnh bài này chưa xem/xác minh được nội dung video, nên không gán timestamp hoặc kết luận mọi phép thử AWS đã đạt. Khi nghiệm thu, đối chiếu các bước đăng nhập, sinh job, duyệt, publish và in PDF trong video; output script AWS và email cảnh báo vẫn cần bằng chứng riêng.
+
 ## 1. Bằng chứng CI và deploy đã đối chiếu
 
 Tại commit `27c2ce7`, [CI run ngày 30/11/2026](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183872) hoàn tất thành công. [Log job Backend](https://github.com/flwndyy/new-ai-exam-maker/actions/runs/46404183872/job/141798109901) ghi:
@@ -58,7 +64,7 @@ systemctl is-active exammaker-api exammaker-worker
 Kỳ vọng health trả 200 và hai service active. Health nằm ở Kestrel loopback, không mở qua Nginx. Từ máy ngoài:
 
 ```bash
-APP_URL="https://app.khaothiai.xyz"
+APP_URL="https://app.example.invalid"
 curl -sI "$APP_URL/"
 curl -i "$APP_URL/api/v1/me"
 ```
@@ -94,6 +100,6 @@ Kiểm tra 429 khi vượt rate limit mặc định năm yêu cầu/phút/ngư�
 | --- | --- |
 | CI và hai workflow deploy | Có run URL và commit cụ thể ở mục 1 |
 | Bộ script AWS, endpoint HTTP và SNS | Cần output/log thực chạy tại môi trường của nhóm |
-| Browser login và luồng nghiệp vụ đầy đủ | Cần video hoặc ảnh/kết quả của phiên test thực tế |
+| Browser login và luồng nghiệp vụ đầy đủ | Đã có link video nhóm cung cấp ở trên; cần đối chiếu nội dung khi nghiệm thu |
 
-Chưa có video walkthrough hoặc output AWS mới trong lần chỉnh này để kết luận toàn bộ demo đã đạt. Bổ sung bằng chứng của nhóm trước khi đánh dấu hoàn tất; không điền link video giả hoặc tái sử dụng output minh họa làm kết quả thật.
+Đã bổ sung link video nhóm cung cấp. Chưa có output AWS mới trong lần chỉnh này để kết luận tất cả kiểm tra hạ tầng đã đạt; bổ sung log thực chạy và kết quả thông báo trước khi đánh dấu các mục đó hoàn tất. Không dùng output minh họa làm kết quả thực nghiệm.

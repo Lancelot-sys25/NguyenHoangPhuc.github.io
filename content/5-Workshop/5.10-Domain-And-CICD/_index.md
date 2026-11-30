@@ -7,7 +7,7 @@ aliases:
   - "/en/5-workshop/5.10-section/"
 ---
 
-With **GitHub OIDC & the 2 S3 Artifact Buckets (`5.4`)**, **RDS (`5.5`)**, **SQS (`5.6`)**, **Cognito (`5.7`)**, **SSM Parameter Store (`5.8`)**, and the **online EC2 SSM runtime (`5.9`)** ready, this section (consolidating O4, O6, O7, and O15) configures Let's Encrypt HTTPS via **Certbot & Nginx** for `app.<your-domain>`, installs the 2 **systemd** services (`exammaker-api` & `exammaker-worker`), executes the **GitHub Actions CI/CD** workflows (including the **EF Core Migration Bundle** & **Catalog Seed**), and runs the **First Admin Bootstrap** CLI tool.
+With **GitHub OIDC & the 2 S3 Artifact Buckets (`5.4`)**, **RDS (`5.5`)**, **SQS (`5.6`)**, **Cognito (`5.7`)**, **SSM Parameter Store (`5.8`)**, and the **online EC2 SSM runtime (`5.9`)** ready, this section (consolidating domain and HTTPS, GitHub OIDC, frontend deployment, and backend deployment) configures Let's Encrypt HTTPS via **Certbot & Nginx** for `app.<your-domain>`, installs the 2 **systemd** services (`exammaker-api` & `exammaker-worker`), executes the **GitHub Actions CI/CD** workflows (including the **EF Core Migration Bundle** & **Catalog Seed**), and runs the **First Admin Bootstrap** CLI tool.
 
 ---
 
@@ -120,7 +120,7 @@ server {
 
 > **Routing & Security Note:**
 > - Nginx forwards `/api/*` to `127.0.0.1:5000` without stripping the `/api` prefix (all application REST routes live under `/api/v1/...`).
-> - The Kestrel health probe `/health` (`http://127.0.0.1:5000/health`) is **bound strictly to loopback on EC2** for deployment/rollback verification and is **not exposed publicly through Nginx** (`docs/context.md` §5.3).
+> - The Kestrel health probe `/health` (`http://127.0.0.1:5000/health`) is **bound strictly to loopback on EC2** for deployment/rollback verification and is **not exposed publicly through Nginx** (`docs/context.md` section 5.3).
 
 ![EC2 host serving as the active HTTPS delivery origin]({{< relurl "images/bao-workshop/5.12_2-ec2-instance-overview.png" >}})
 
@@ -631,7 +631,7 @@ During Backend deployment on EC2, `deploy-on-ec2.sh` reads `/exammaker/dev/Conne
 - Automatically **seeds the GDPT 2018 curriculum catalog** ([`docs/catalog-seed-draft.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/catalog-seed-draft.md)) comprising **4 academic departments**, **4 subjects** (*Mathematics, Physics, Chemistry, Biology*), and **82 curriculum topics** across grades 10–12.
 - After `efbundle` succeeds and the symlink switches, the script restarts `exammaker-api` and `exammaker-worker` and probes `curl -fsS http://127.0.0.1:5000/health` for up to 30 seconds (automatically rolling back to the previous release if the health check fails).
 
-#### B. Bootstrapping the First Administrator (`ExamMaker.Bootstrap` — `docs/context.md` §3.3)
+#### B. Bootstrapping the First Administrator (`ExamMaker.Bootstrap` — `docs/context.md` section 3.3)
 
 Because Cognito self-registration is disabled (`AllowAdminCreateUserOnly = true`) and no public API endpoint permits privilege escalation, the **first Administrator account** is provisioned once via the dedicated CLI tool `tools/ExamMaker.Bootstrap` ([`docs/a4-user-management.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/a4-user-management.md)):
 

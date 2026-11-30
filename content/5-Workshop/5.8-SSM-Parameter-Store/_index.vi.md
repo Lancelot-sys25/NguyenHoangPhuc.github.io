@@ -99,3 +99,9 @@ aws ssm get-parameters-by-path \
 {{% /notice %}}
 
 **Mốc đối chiếu:** danh sách chuẩn tại revision này gồm **33 tham số: 31 application + 2 ops**, với **30 String và 3 SecureString** tính trên cả hai prefix. `Bedrock/ModelId` là String; connection string chứa mật khẩu và hai ops secret là SecureString. `Origin/VerifySecret` là key còn giữ để tương thích script cũ, không có nghĩa CloudFront đang hoạt động. Khi đổi SSM, restart tiến trình API/worker cần nạp lại cấu hình; không giả định tự reload. Số lượng key trong ảnh là bằng chứng tại thời điểm chụp, không thay thế kiểm tra tên/kiểu/giá trị.
+
+### Khóa KMS và tham số origin cũ
+
+Với AWS managed key `alias/aws/ssm`, chính sách mặc định của key cấp khả năng Decrypt cho principal trong cùng tài khoản; quyền đọc vẫn bị giới hạn bởi SSM/IAM và explicit deny. Vì vậy template runtime không cần thêm một statement `kms:Decrypt` riêng chỉ cho key mặc định này. Nếu chuyển sang customer managed key, phải cấp `kms:Decrypt` trên đúng ARN key và kiểm tra key policy; không dùng wildcard cho mọi key. Xem [tài liệu AWS về quyền Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html).
+
+Ở revision `27c2ce7`, script setup/verify vẫn tạo hoặc kiểm tra `Origin/VerifySecret`; Workshop tiếp tục ghi nhận 33 tham số để khớp code, không âm thầm đổi thành 32. Để loại bỏ key: cập nhật cả setup, verify, runbook và inventory trong repository ứng dụng; chạy kiểm tra lại để không còn phụ thuộc; sau đó người vận hành mới xóa key trên AWS. Khi hoàn tất thay đổi đó, inventory sẽ là 31 application + 1 ops (32 tổng, 30 String + 2 SecureString). Việc xóa secret và sửa repository ứng dụng chưa được thực hiện trong lần chỉnh website này.

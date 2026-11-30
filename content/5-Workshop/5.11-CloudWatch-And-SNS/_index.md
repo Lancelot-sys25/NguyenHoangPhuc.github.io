@@ -7,7 +7,7 @@ aliases:
   - "/en/5-workshop/5.11-section/"
 ---
 
-With the infrastructure (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) and application services (**API & Worker `5.10`**) running, we now configure the proactive monitoring and alerting stack per [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (budgeted at **\$1.50/month** or **\$3.00/2 months** in `context.md` §6 for logs, metrics, and alarms): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 **Serilog**-aligned Metric Filters, and **10/10 Standard CloudWatch Alarms**.
+With the infrastructure (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) and application services (**API & Worker `5.10`**) running, we now configure the proactive monitoring and alerting stack per [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (budgeted at **\$1.50/month** or **\$3.00/2 months** in `context.md` section 6 for logs, metrics, and alarms): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 **Serilog**-aligned Metric Filters, and **10/10 Standard CloudWatch Alarms**.
 
 {{% notice info %}}
 **Why Section `5.11` Is Ordered After `5.4 (IAM)`, `5.5 (RDS)`, `5.6 (SQS)`, `5.9 (EC2)`, and `5.10 (CI/CD App)`:**
@@ -134,7 +134,7 @@ All 10 alarms use Standard Resolution (`Period = 300s`) and route notifications 
 
 {{% notice info %}}
 **Handling `exammaker-dev-worker-heartbeat` During Planned Nighttime EC2 Stops (23:00–07:00):**
-- Per `docs/context.md` §10 (*"missing heartbeat → alert"*), `exammaker-dev-worker-heartbeat` defaults to `TreatMissingData = breaching`. When EC2 is stopped at 23:00 under the 16-hour/day operating schedule, CloudWatch sends **only one state-transition email** (`OK → ALARM`) and does not repeat notifications every 5 minutes overnight.
+- Per `docs/context.md` section 10 (*"missing heartbeat → alert"*), `exammaker-dev-worker-heartbeat` defaults to `TreatMissingData = breaching`. When EC2 is stopped at 23:00 under the 16-hour/day operating schedule, CloudWatch sends **only one state-transition email** (`OK → ALARM`) and does not repeat notifications every 5 minutes overnight.
 - To suppress even that single state-transition email during planned overnight shutdowns, operators can either:
   1. Temporarily disable the alarm action before stopping EC2 and re-enable it in the morning:
      ```bash
@@ -172,3 +172,48 @@ aws cloudwatch describe-alarms \
 {{% /notice %}}
 
 **Chosen heartbeat policy:** retain `TreatMissingData=breaching` from the project. Accept a state-transition email when EC2 is intentionally stopped overnight; an unchanged ALARM does not send an email every five minutes. During planned maintenance, temporarily disable alarm actions and re-enable them at startup using the commands above. Do not leave `notBreaching` enabled because it can hide an unexpected missing worker heartbeat. The “10/10 OK” screenshot is historical; retain current alarm history and received email. After configuring forwarding, verify fresh file contents, arriving log streams and the heartbeat metric.
+
+### 5. Bound EC2 log growth
+
+After creating the two log files above, use a dedicated logrotate configuration and hourly check timer. `daily` rotates periodically; `maxsize 10M` is evaluated when the timer runs, not enforced continuously. Retain seven rotations and compress older files. Monitor free EBS space and log rate because a large burst can still fill disk between checks.
+
+```bash
+sudo dnf install -y logrotate
+sudo chown exammaker:exammaker /var/log/exammaker/api.log /var/log/exammaker/worker.log
+sudo install -d -m 0755 /var/lib/logrotate
+sudo tee /etc/exammaker/logrotate.conf >/dev/null <<'ROTATE'
+/var/log/exammaker/api.log /var/log/exammaker/worker.log {
+    daily
+    maxsize 10M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su exammaker exammaker
+}
+ROTATE
+sudo tee /etc/systemd/system/exammaker-logrotate.service >/dev/null <<'UNIT'
+[Unit]
+Description=Rotate AI Exam Maker application logs
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate -s /var/lib/logrotate/exammaker.status /etc/exammaker/logrotate.conf
+UNIT
+sudo tee /etc/systemd/system/exammaker-logrotate.timer >/dev/null <<'UNIT'
+[Unit]
+Description=Check AI Exam Maker log rotation hourly
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+sudo logrotate --debug /etc/exammaker/logrotate.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now exammaker-logrotate.timer
+systemctl list-timers exammaker-logrotate.timer
+```
+
+`copytruncate` keeps the systemd file descriptor open but has a race window that can lose some log lines; it is not a lossless audit guarantee. The agent continues reading the active file. For stronger delivery requirements, use journal forwarding or a logging service supporting rotate/reopen. Keeping this configuration under `/etc/exammaker/` avoids duplicate execution by the global logrotate schedule with another state file. Debug checks configuration without rotating.

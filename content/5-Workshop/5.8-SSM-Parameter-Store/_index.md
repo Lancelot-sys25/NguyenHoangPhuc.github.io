@@ -99,3 +99,9 @@ aws ssm get-parameters-by-path \
 {{% /notice %}}
 
 **Reference inventory:** this revision documents **33 parameters: 31 application + 2 ops**, totaling **30 String and 3 SecureString** across both prefixes. `Bedrock/ModelId` is String; the password-bearing connection string and two ops secrets are SecureString. `Origin/VerifySecret` remains for legacy script compatibility, not an active CloudFront dependency. Restart affected API/worker processes after SSM changes to reload settings; do not assume automatic reload. A screenshot count does not replace checking names, types and values.
+
+### KMS key and legacy origin parameter
+
+For AWS managed key `alias/aws/ssm`, the default key policy grants Decrypt capability to principals in the same account; parameter reads remain subject to SSM/IAM permissions and explicit denies. The runtime example therefore does not need a separate `kms:Decrypt` statement just for this default key. If migrating to a customer managed key, grant `kms:Decrypt` on that exact key ARN and verify its key policy; do not grant all-key access. See [AWS Parameter Store permission documentation](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html).
+
+At revision `27c2ce7`, setup/verification scripts still create or check `Origin/VerifySecret`; this Workshop keeps the 33-parameter inventory aligned with code instead of silently claiming 32. To retire the key: update setup, verification, runbook and inventory in the application repository; rerun checks to establish no remaining dependency; only then should an operator delete the AWS parameter. The resulting inventory would be 31 application + 1 ops (32 total, 30 String + 2 SecureString). Secret deletion and application-repository changes were not performed in this website edit.
