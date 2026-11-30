@@ -1,51 +1,39 @@
 ---
-title: "Workshop"
+title: "Workshop: Triển khai Hạ tầng AWS cho Hệ thống AI Exam Maker"
+menuTitle: "Workshop"
+date: 2024-01-01
 weight: 5
 chapter: false
-pre: "<b>5. </b>"
+pre: " <b> 5. </b> "
 ---
 
-## Triển khai AI Exam Maker trên AWS
+#### Tổng quan
 
-Workshop hướng dẫn triển khai và vận hành **AI Exam Maker**, ứng dụng hỗ trợ giáo viên THPT xây dựng ngân hàng câu hỏi và soạn đề thi bằng AI. Nội dung kết nối luồng nghiệp vụ của ứng dụng với các dịch vụ AWS được dùng trong dự án.
+Trong bài Workshop này, chúng ta thiết kế, triển khai, kiểm thử và dọn dẹp trọn vẹn hạ tầng đám mây trên **AWS (`ap-southeast-1` — Singapore)** cho nền tảng tạo và quản lý ngân hàng câu hỏi / đề thi tự động bằng AI (**AI Exam Maker**), tuân thủ **AWS Well-Architected Framework** (bảo mật quyền tối thiểu _Least Privilege_, không dùng NAT Gateway, không mở cổng SSH 22, không dùng Access Key dài hạn trên máy chủ EC2 và pipeline CI/CD) trong trần ngân sách **$200.00/Quý**.
 
-Giáo viên đăng nhập, yêu cầu AI sinh câu hỏi, rà soát bản nháp, gửi duyệt câu hỏi và ghép phiên bản đề thi. Tổ trưởng cùng tổ hoặc quản trị viên duyệt nội dung; tác giả không được tự duyệt. Quản trị viên xuất bản phiên bản đề đã được phê duyệt, sau đó người có quyền xuất riêng đề học sinh và đáp án.
+Toàn bộ các mục thực hành từ **`5.3` đến `5.12`** đã được gộp bỏ trùng lặp và sắp xếp theo đúng **trình tự phụ thuộc kỹ thuật trên AWS** (từ lớp mạng nền móng VPC/Security Groups, phân quyền IAM/OIDC/S3, cơ sở dữ liệu RDS, hàng đợi SQS, định danh Cognito, cấu hình SSM Parameter Store, máy chủ EC2/SSM Runtime, phân phối Domain HTTPS & CI/CD, đến giám sát CloudWatch/SNS và kiểm soát ngân sách AWS Budgets).
 
-## Phương án triển khai
+#### Sơ đồ Kiến trúc AWS Tổng thể (AWS Architecture Diagram)
 
-Dự án dùng **frontend Next.js tĩnh, API ASP.NET Core .NET 10 và .NET Worker trên cùng EC2 `t4g.small` ARM64**. Nginx phục vụ frontend và chuyển tiếp `/api/*` đến API. **RDS PostgreSQL 16** nằm trong private subnet. **SQS và Bedrock** xử lý yêu cầu sinh câu hỏi bất đồng bộ; **Cognito** cung cấp chức năng đăng nhập.
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM]({{< relurl "images/bao-workshop/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png" >}})
 
-GitHub Actions build release, lưu trên S3 private và triển khai qua Systems Manager. Parameter Store cung cấp cấu hình và secret; CloudWatch cùng SNS hỗ trợ giám sát và thông báo. Hạ tầng ứng dụng đặt tại Singapore (`ap-southeast-1`), với **200 USD AWS credit dành cho phát triển và demo**.
+*Hình 1. Sơ đồ kiến trúc AWS tổng thể của AI Exam Maker (đánh số 1–16) triển khai tại ap-southeast-1 (Singapore), kết hợp Next.js, .NET 10 API & Worker, SQS, Bedrock, RDS PostgreSQL và CI/CD qua GitHub OIDC & SSM.*
 
-## Nội dung workshop
+#### Cấu trúc nội dung Workshop (chuẩn FCAJ)
 
-| Phần | Nội dung thực hành |
-| --- | --- |
-| [5.1. Tổng quan workshop](5.1-section/) | Hiểu luồng nghiệp vụ và vai trò các dịch vụ trên sơ đồ kiến trúc của nhóm. |
-| [5.2. Điều kiện tiên quyết](5.2-section/) | Chuẩn bị tài khoản AWS, mạng, quyền IAM và công cụ phát triển. |
-| [5.3. Thiết lập Amazon Cognito](5.3-section/) | Cấu hình user pool, SPA client và thiết lập đăng nhập. |
-| [5.4. Thiết lập Amazon RDS PostgreSQL 16](5.4-section/) | Tạo cơ sở dữ liệu PostgreSQL private và kiểm tra kết nối. |
-| [5.5. Thiết lập Hàng đợi Amazon SQS & DLQ](5.5-section/) | Cấu hình hàng đợi job AI, retry và dead-letter queue. |
-| [5.6. Quản trị Cấu hình SSM Parameter Store](5.6-section/) | Lưu cấu hình ứng dụng và secret trong Parameter Store. |
-| [5.7. Thiết lập Giám sát CloudWatch & SNS](5.7-section/) | Cấu hình log, metric, cảnh báo và thông báo qua email. |
-| [5.8. Kiểm soát Chi phí với AWS Budgets ($200)](5.8-section/) | Thiết lập ngân sách dự án và thông báo chi phí. |
-| [5.9. Thiết lập IAM Roles & S3 Artifact Bucket](5.9-section/) | Cấu hình quyền triển khai và bucket S3 private lưu release. |
-| [5.10. Kiểm thử, Đo lường & Demo](5.10-section/) | Kiểm tra hạ tầng, kiểm thử luồng ứng dụng và chuẩn bị demo. |
-| [5.11. Bằng chứng mạng và bảo mật nền tảng](5.11-section/) | Kiểm tra VPC, định tuyến và security group. |
-| [5.12. EC2, EBS, Elastic IP và SSM Runtime](5.12-section/) | Kiểm tra EC2, lưu trữ, Elastic IP và Systems Manager. |
-| [5.13. Domain, S3 và kiến trúc phân phối](5.13-section/) | Rà soát tên miền, S3 và kiến trúc phân phối. |
-| [5.14. GitHub OIDC và bằng chứng CI/CD](5.14-section/) | Kiểm tra quyền GitHub OIDC và các lần chạy CI/CD. |
-| [5.15. Xác thực và kiểm tra Cognito](5.15-section/) | Kiểm tra cấu hình Cognito và xác thực ứng dụng. |
-| [5.16. Dọn dẹp tài nguyên](5.16-section/) | Dọn dẹp tài nguyên dự án sau buổi demo. |
+1. [5.1. Tổng quan, Kiến trúc & Chi phí (Overview, Architecture & Cost)](5.1-workshop-overview/)
+2. [5.2. Điều kiện tiên quyết (Prerequisites)](5.2-prerequisites/)
+3. [5.3. Thiết lập Mạng nền tảng VPC, Subnets, Route Tables & Security Groups](5.3-foundation-network/)
+4. [5.4. Thiết lập IAM Roles, GitHub OIDC & S3 Artifact Buckets](5.4-iam-and-s3/)
+5. [5.5. Thiết lập Cơ sở dữ liệu Amazon RDS PostgreSQL 16](5.5-rds-postgresql/)
+6. [5.6. Thiết lập Hàng đợi Amazon SQS & Dead-Letter Queue](5.6-sqs-and-dlq/)
+7. [5.7. Thiết lập Định danh Amazon Cognito, SPA PKCE & Phân quyền RBAC](5.7-cognito/)
+8. [5.8. Quản trị Cấu hình Tập trung với SSM Parameter Store](5.8-ssm-parameter-store/)
+9. [5.9. Thiết lập Máy chủ EC2, EBS, Elastic IP & SSM Runtime](5.9-ec2-ssm-runtime/)
+10. [5.10. Kiến trúc Phân phối Domain HTTPS (Nginx) & Pipeline CI/CD](5.10-domain-and-cicd/)
+11. [5.11. Thiết lập Cảnh báo Amazon SNS & Giám sát CloudWatch](5.11-cloudwatch-and-sns/)
+12. [5.12. Kiểm soát Chi phí với AWS Budgets (\$200/Quý)](5.12-aws-budgets/)
+13. [5.13. Kiểm thử, Đo lường & Minh chứng Vận hành (Testing, Validation & Operational Evidence)](5.13-testing-and-demo/)
+14. [5.14. Dọn dẹp tài nguyên (Clean up)](5.14-cleanup/)
 
-## Kết quả hướng tới
-
-Môi trường phục vụ frontend và API qua HTTPS, xử lý job AI bất đồng bộ và hỗ trợ luồng từ câu hỏi đã rà soát đến xuất đề đã được duyệt. Kiểm chứng kết quả bằng kiểm tra ứng dụng, log triển khai và chạy thử demo; các runbook đi kèm cung cấp bước thiết lập và xác minh.
-
-**Bắt đầu từ [Tổng quan workshop](5.1-section/), sau đó thực hiện lần lượt các phần.**
-
-Nguồn: [Repository AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md) và [runbook triển khai AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md).
-
-Các mục 5.2–5.10 và hình ảnh được sử dụng lại với sự cho phép từ [Workshop của Trần Gia Bảo](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).
-
-Các mục 5.11–5.16 và hình ảnh được sử dụng lại với sự cho phép từ [Workshop của Hữu Phước](https://huuphuoc-nh.github.io/fcj-workshop-template/).
+Nội dung Workshop được sử dụng lại với sự cho phép từ [Workshop của Trần Gia Bảo](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/), bản nguồn `e6cb406`.

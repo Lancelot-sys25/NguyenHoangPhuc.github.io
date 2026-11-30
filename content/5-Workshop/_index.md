@@ -1,51 +1,39 @@
 ---
-title: "Workshop"
+title: "Workshop: Deploying AWS Infrastructure for the AI Exam Maker Platform"
+menuTitle: "Workshop"
+date: 2024-01-01
 weight: 5
 chapter: false
-pre: "<b>5. </b>"
+pre: " <b> 5. </b> "
 ---
 
-## Deploying AI Exam Maker on AWS
+#### Overview
 
-This workshop guides the deployment and operation of **AI Exam Maker**, an AI-assisted question bank and exam preparation application for Vietnamese high school teachers. It connects the application workflow with the AWS services used by the project.
+In this workshop, we architect, provision, validate, and tear down the end-to-end cloud infrastructure on **AWS (`ap-southeast-1` — Singapore)** for **AI Exam Maker** — an AI-assisted question bank and exam authoring platform — aligned with the **AWS Well-Architected Framework** (Least Privilege IAM, zero NAT Gateways, no open SSH port 22, zero long-lived Access Keys on EC2 or in CI/CD) within a **$200.00/Quarterly** budget ceiling.
 
-Teachers sign in, request AI-generated questions, review drafts, submit questions for approval and compose exam versions. A department head in the same department or an administrator reviews submitted content; authors cannot approve their own work. An administrator publishes an approved exam version, and permitted users export the student sheet and answer key separately.
+All hands-on implementation sections from **`5.3` through `5.12`** are deduplicated and ordered strictly by **AWS resource dependencies** (starting from foundational VPC networking and Security Groups, IAM/OIDC & S3 artifact storage, RDS PostgreSQL, SQS queues, Cognito authentication, SSM Parameter Store configuration, EC2/SSM runtime, Domain HTTPS & CI/CD delivery, to CloudWatch/SNS observability and AWS Budgets cost guardrails).
 
-## Deployment approach
+#### Overall AWS Architecture Diagram
 
-The project uses a **Next.js static frontend, an ASP.NET Core .NET 10 API and a .NET Worker on one EC2 `t4g.small` ARM64 instance**. Nginx serves the frontend and forwards `/api/*` to the API. **RDS PostgreSQL 16** runs in a private subnet. **SQS and Bedrock** handle asynchronous AI generation, while **Cognito** provides sign-in.
+![AWS Architecture Diagram of AI Exam Maker numbered 1–16: Cognito, Nginx, API & Worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch, and CI/CD via S3 & SSM]({{< relurl "images/bao-workshop/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png" >}})
 
-GitHub Actions builds releases, stores them in private S3 and triggers deployment through Systems Manager. Parameter Store supplies runtime settings and secrets; CloudWatch and SNS support monitoring and notifications. The deployment uses Singapore (`ap-southeast-1`) for application infrastructure and a **USD 200 AWS credit budget for development and demonstration**.
+*Figure 1. End-to-end AWS architecture diagram of AI Exam Maker (numbered 1–16) deployed in ap-southeast-1 (Singapore), combining Next.js static frontend, .NET 10 API & Worker, SQS, Bedrock, RDS PostgreSQL, and CI/CD via GitHub OIDC & SSM.*
 
-## Workshop sections
+#### Workshop Structure (FCAJ Standard)
 
-| Section | What you will do |
-| --- | --- |
-| [5.1. Workshop overview](5.1-section/) | Understand the application workflow and the roles of the services in the team's architecture diagram. |
-| [5.2. Prerequisites](5.2-section/) | Prepare AWS access, networking, IAM permissions and development tools. |
-| [5.3. Amazon Cognito Setup](5.3-section/) | Configure the user pool, SPA client and sign-in settings. |
-| [5.4. Amazon RDS PostgreSQL 16 Setup](5.4-section/) | Create the private PostgreSQL database and verify connectivity. |
-| [5.5. Amazon SQS & DLQ Setup](5.5-section/) | Configure the AI job queue, retries and dead-letter queue. |
-| [5.6. SSM Parameter Store Configuration](5.6-section/) | Store application configuration and secrets in Parameter Store. |
-| [5.7. CloudWatch & SNS Monitoring Setup](5.7-section/) | Configure logs, metrics, alarms and email notifications. |
-| [5.8. Cost Control with AWS Budgets ($200)](5.8-section/) | Set up the project budget and cost notifications. |
-| [5.9. IAM Roles & S3 Artifact Bucket Setup](5.9-section/) | Configure deployment roles and the private S3 release bucket. |
-| [5.10. Testing, Validation & Demo](5.10-section/) | Run infrastructure checks, test application flows and prepare the demo. |
-| [5.11. Foundation Network & Security Evidence](5.11-section/) | Verify the VPC, routing and security groups. |
-| [5.12. EC2, EBS, Elastic IP & SSM Runtime](5.12-section/) | Inspect EC2, storage, Elastic IP and Systems Manager. |
-| [5.13. Domain, S3 & Delivery Architecture](5.13-section/) | Review domain settings, S3 and the delivery architecture. |
-| [5.14. GitHub OIDC & CI/CD Evidence](5.14-section/) | Verify GitHub OIDC roles and CI/CD runs. |
-| [5.15. Cognito Authentication & Verification](5.15-section/) | Verify Cognito configuration and application authentication. |
-| [5.16. Clean Up](5.16-section/) | Remove project resources after the demo. |
+1. [5.1. Overview, Architecture & Cost](5.1-workshop-overview/)
+2. [5.2. Prerequisites](5.2-prerequisites/)
+3. [5.3. Foundation Network: VPC, Subnets, Route Tables & Security Groups](5.3-foundation-network/)
+4. [5.4. IAM Roles, GitHub OIDC & S3 Artifact Buckets Setup](5.4-iam-and-s3/)
+5. [5.5. Amazon RDS PostgreSQL 16 Database Setup](5.5-rds-postgresql/)
+6. [5.6. Amazon SQS & Dead-Letter Queue Setup](5.6-sqs-and-dlq/)
+7. [5.7. Amazon Cognito User Pool, SPA PKCE & RBAC Verification](5.7-cognito/)
+8. [5.8. Centralized Configuration with SSM Parameter Store](5.8-ssm-parameter-store/)
+9. [5.9. EC2, Encrypted EBS, Elastic IP & SSM Runtime](5.9-ec2-ssm-runtime/)
+10. [5.10. Domain, HTTPS Delivery (Nginx) & GitHub Actions CI/CD](5.10-domain-and-cicd/)
+11. [5.11. Amazon SNS Alerts & CloudWatch Monitoring Setup](5.11-cloudwatch-and-sns/)
+12. [5.12. Cost Control with AWS Budgets (\$200/Quarter)](5.12-aws-budgets/)
+13. [5.13. Testing, Validation & Operational Evidence](5.13-testing-and-demo/)
+14. [5.14. Clean up](5.14-cleanup/)
 
-## Expected outcome
-
-A deployment that serves the frontend and API over HTTPS, processes AI jobs asynchronously and supports the workflow from reviewed questions to published exam exports. Validate that outcome with application checks, workflow logs and a demo run; the linked runbooks provide the setup and verification steps.
-
-**Start with [Workshop overview](5.1-section/), then follow the sections in order.**
-
-Source: [AI Exam Maker repository](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md) and [AWS deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md).
-
-Sections 5.2–5.10 and their screenshots are reused with permission from [the workshop by Tran Gia Bao](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).
-
-Sections 5.11–5.16 and their screenshots are reused with permission from [the workshop by Huu Phuoc](https://huuphuoc-nh.github.io/fcj-workshop-template/).
+Workshop content is reused with permission from [the workshop by Tran Gia Bao](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/), source revision `e6cb406`.
