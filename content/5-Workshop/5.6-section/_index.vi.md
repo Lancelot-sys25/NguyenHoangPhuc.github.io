@@ -1,73 +1,58 @@
 ---
 title : "Quản trị Cấu hình SSM Parameter Store"
-date : 2024-01-01
 weight : 6
 chapter : false
 pre : " <b> 5.6. </b> "
 ---
 
-Trong phần này, chúng ta quản trị tập trung toàn bộ **33 tham số cấu hình và thông tin bí mật** trên **AWS Systems Manager Parameter Store** ở phân tầng **Standard ($0/tháng)** — không hardcode secret trong mã nguồn và không lưu file `.env` nhạy cảm trên máy chủ EC2.
+Parameter Store lưu cấu hình và secret của ứng dụng dưới `/exammaker/dev/*`; secret vận hành được tách dưới `/exammaker-ops/dev/*`. Dùng `String` cho cấu hình thường và `SecureString` cho mật khẩu hoặc connection string.
 
----
+## 1. Tạo cấu hình Bedrock
 
-### 1. Khởi tạo Tham số Cấu hình Chuẩn
-
-#### Bước 1: Tạo tham số theo cấu trúc đường dẫn `/exammaker/dev/*`
-
-1. Mở **AWS Systems Manager → Parameter Store → Create parameter**.
-2. Cấu hình tham số mẫu `/exammaker/dev/Bedrock/ModelId` (cho phép ứng dụng .NET 10 nạp tự động vào `IConfiguration` lúc khởi động):
-  * *Name:* `/exammaker/dev/Bedrock/ModelId`
-  * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
-  * *Tier:* `Standard` (tối đa 10.000 parameters, kích thước ≤ 4 KB, chi phí **$0**)
+Trong **Systems Manager → Parameter Store → Create parameter**, đặt tên `/exammaker/dev/Bedrock/ModelId`, tier `Standard`, type `String`, data type `text`. Giá trị dev là `global.anthropic.claude-haiku-4-5-20251001-v1:0`.
 
 ![Tạo tham số /exammaker/dev/Bedrock/ModelId ở Tier Standard]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.png" >}})
 
-#### Bước 2: Chọn Type (`String` / `SecureString`) & Giá trị
-
-* *Type:* `String` (đối với các biến nhạy cảm như mật khẩu DB, chọn `SecureString` kèm KMS key mặc định `alias/aws/ssm` — chi phí $0).
-* *Data type:* `text`
-* *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (chuyển sang `global.anthropic.claude-sonnet-4-6` khi demo mà không cần sửa mã nguồn).
-- Bấm **Create parameter**.
-
 ![Cấu hình Type String và giá trị Bedrock ModelId]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.2.png" >}})
 
----
+Khi chuyển sang profile demo `global.anthropic.claude-sonnet-4-6`, cập nhật cấu hình rồi khởi động lại API/worker liên quan để nạp giá trị mới. Đổi SSM không đồng nghĩa tiến trình đang chạy tự reload. Profile `global.*` có thể xử lý prompt ngoài Singapore; không đưa dữ liệu cá nhân vào ghi chú.
 
-### 2. Kiểm tra Danh sách 33 Tham số
+## 2. Đối chiếu tên và giá trị tham số
 
-#### Kiểm tra danh sách `My parameters` (33 tham số phân tách 2 nhánh)
-
-Hệ thống được nạp đầy đủ **33 tham số**:
-- **31 tham số ứng dụng** dưới nhánh `/exammaker/dev/*` (kết nối RDS, Cognito, SQS, Bedrock, hạn ngạch AI & giới hạn tần suất).
-- **2 tham số mật khẩu vận hành (`SecureString`)** cô lập riêng dưới nhánh `/exammaker-ops/dev/*` để máy chủ EC2 runtime không đọc được mật khẩu admin DB.
-
-Các thông số kiểm soát chi phí AI quan trọng trong SSM:
-* *Hạn ngạch AI (`AiQuota`):*
-  - `JobsPerUserPerDay = 10` · `MaxQuestionsPerJob = 10`
-  - `TokensPerUserPerDay = 100,000` · `SystemTokensPerDay = 500,000`
-  - `MaxNoteLength = 1,000` · `MaxAttempts = 3`
-* *Giới hạn tần suất (`AiRateLimit`):*
-  - `PermitLimit = 5` requests / `Window = 00:01:00` (1 phút)
+Ảnh dưới ghi nhận danh sách tại thời điểm chụp. Số lượng 33 không phải điều kiện cố định cho mọi lần triển khai: cần đối chiếu tên, kiểu và giá trị với script đang dùng.
 
 ![Xác nhận tổng cộng 33 tham số trên SSM Parameter Store]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/12.png" >}})
----
 
-### 3. Kiểm chứng bằng AWS CLI
+| Nhóm | Giá trị mặc định trong code/cấu hình |
+| --- | --- |
+| `AiQuota/JobsPerUserPerDay` | `10` |
+| `AiQuota/MaxQuestionsPerJob` | `10` |
+| `AiQuota/TokensPerUserPerDay` | `100000` |
+| `AiQuota/SystemTokensPerDay` | `500000` |
+| `AiQuota/MaxNoteLength` | `1000` |
+| `AiQuota/MaxAttempts` | `3` |
+| `AiRateLimit/PermitLimit`, `AiRateLimit/Window` | `5`, `00:01:00` |
+| `AiGeneration/VerifyAnswers` | Bật/tắt bước kiểm tra đáp án theo môi trường |
+
+API kiểm tra quyền, số job và rate limit; worker kiểm tra trần token trước mỗi lần gọi model. Không tự đổi tên key trong bảng vì .NET bind theo đúng tên cấu hình.
+
+## 3. Kiểm chứng
+
+Chạy từ repository bằng Bash/WSL hoặc CloudShell đã có AWS CLI, `jq` và quyền phù hợp:
 
 ```bash
-# Chạy script nghiệm thu tự động kiểm tra đủ 33 tham số
 ./infra/ssm/verify-ssm.sh
-
-# Hoặc đếm số tham số dưới nhánh ứng dụng /exammaker/dev/
 aws ssm get-parameters-by-path \
-  --path "/exammaker/dev" \
-  --recursive \
-  --region ap-southeast-1 \
-  --query 'length(Parameters)'
+  --path /exammaker/dev --recursive --region ap-southeast-1 \
+  --query 'Parameters[].{Name:Name,Type:Type}' --output table
 ```
 
-{{% notice tip %}}
-**Bảo mật Quyền tối thiểu (Least Privilege):**
-- Tách riêng 2 mật khẩu quản trị DB sang nhánh /exammaker-ops/dev/* giúp em-exammaker-ec2-role chỉ được phép đọc /exammaker/dev/*, hoàn toàn không lộ mật khẩu admin ngay cả khi ứng dụng gặp sự cố.
-- Lưu toàn bộ tham số ở phân tầng **Standard** và dùng KMS key mặc định lias/aws/ssm giữ chi phí quản trị cấu hình ở mức **/tháng**.
-{{% /notice %}}
+Lệnh liệt kê chỉ xuất tên/kiểu, không xuất giá trị secret. `aem-exammaker-ec2-role` chỉ đọc prefix ứng dụng và không được đọc secret admin DB trong prefix vận hành. Dùng `alias/aws/ssm` theo cấu hình dự án; chi phí phụ thuộc tier, KMS và mức sử dụng thực tế.
+
+Script SSM ở revision đối chiếu vẫn kiểm tra key `Origin/VerifySecret` của thiết kế CloudFront cũ. Key này không có nghĩa CloudFront đang hoạt động; ghi riêng kiểm tra tương thích cũ và không bật lại kiến trúc cũ chỉ để đạt kiểm tra đó.
+
+## Nguồn đối chiếu
+
+- [infra/ssm/setup-ssm.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/ssm/setup-ssm.sh)
+- [infra/ssm/verify-ssm.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/ssm/verify-ssm.sh)
+- [backend/src/ExamMaker.Application/Ai/AiQuotaOptions.cs](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/AiQuotaOptions.cs)

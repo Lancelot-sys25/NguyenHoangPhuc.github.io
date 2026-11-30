@@ -1,73 +1,58 @@
 ---
 title : "SSM Parameter Store Configuration"
-date : 2024-01-01
 weight : 6
 chapter : false
 pre : " <b> 5.6. </b> "
 ---
 
-In this section, we centralize all **33 application parameters and operational secrets** in **AWS Systems Manager Parameter Store** on the **Standard tier ($0/month)** — eliminating hardcoded secrets in source code and avoiding plaintext `.env` files on the EC2 instance.
+Parameter Store holds application settings under `/exammaker/dev/*` and separates operational secrets under `/exammaker-ops/dev/*`. Use `String` for ordinary configuration and `SecureString` for passwords and connection strings.
 
----
+## 1. Create the Bedrock setting
 
-### 1. Create Configuration Parameter
-
-#### Step 1: Create Hierarchical Parameters Under `/exammaker/dev/*`
-
-1. Open **AWS Systems Manager → Parameter Store → Create parameter**.
-2. Create the sample parameter `/exammaker/dev/Bedrock/ModelId` (automatically loaded into .NET 10 `IConfiguration` at startup):
-  * *Name:* `/exammaker/dev/Bedrock/ModelId`
-  * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
-  * *Tier:* `Standard` (up to 10,000 parameters, ≤ 4 KB each, **$0**)
+In **Systems Manager → Parameter Store → Create parameter**, set the name to `/exammaker/dev/Bedrock/ModelId`, tier to `Standard`, type to `String`, and data type to `text`. The development value is `global.anthropic.claude-haiku-4-5-20251001-v1:0`.
 
 ![Create parameter /exammaker/dev/Bedrock/ModelId on Standard Tier]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.png" >}})
 
-#### Step 2: Select Parameter Type (`String` / `SecureString`) & Value
-
-* *Type:* `String` (for sensitive values such as DB credentials, use `SecureString` encrypted with default KMS key `alias/aws/ssm` at $0 cost).
-* *Data type:* `text`
-* *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (switch seamlessly to `global.anthropic.claude-sonnet-4-6` for live demos without code changes).
-- Click **Create parameter**.
-
 ![Configure String type and Bedrock ModelId value]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.2.png" >}})
 
----
+To switch to the demo profile `global.anthropic.claude-sonnet-4-6`, update configuration and restart the affected API/worker processes to load it. An SSM edit does not imply automatic reload in a running process. Global profiles may process prompts outside Singapore; omit personal information from notes.
 
-### 2. Verify All 33 Parameters
+## 2. Verify parameter names and values
 
-#### Verify `My parameters` (33 Parameters Split Across 2 Namespaces)
-
-Confirm all **33 parameters** are provisioned cleanly:
-- **31 application parameters** under `/exammaker/dev/*` (RDS connection, Cognito, SQS, Bedrock, AI quotas, and rate limits).
-- **2 operational secret parameters (`SecureString`)** isolated under `/exammaker-ops/dev/*` so the EC2 runtime role cannot read administrative DB credentials.
-
-Key AI cost-guardrail parameters stored in SSM:
-* *AI Quotas (`AiQuota`):*
-  - `JobsPerUserPerDay = 10` · `MaxQuestionsPerJob = 10`
-  - `TokensPerUserPerDay = 100,000` · `SystemTokensPerDay = 500,000`
-  - `MaxNoteLength = 1,000` · `MaxAttempts = 3`
-* *Rate Limiting (`AiRateLimit`):*
-  - `PermitLimit = 5` requests / `Window = 00:01:00` (1 minute)
+The screenshot is a point-in-time inventory. Its count of 33 is not a permanent deployment requirement; compare names, types and values with the scripts used for that deployment.
 
 ![Verify all 33 parameters in SSM Parameter Store]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/12.png" >}})
----
 
-### 3. Verification via AWS CLI
+| Setting | Code/configuration default |
+| --- | --- |
+| `AiQuota/JobsPerUserPerDay` | `10` |
+| `AiQuota/MaxQuestionsPerJob` | `10` |
+| `AiQuota/TokensPerUserPerDay` | `100000` |
+| `AiQuota/SystemTokensPerDay` | `500000` |
+| `AiQuota/MaxNoteLength` | `1000` |
+| `AiQuota/MaxAttempts` | `3` |
+| `AiRateLimit/PermitLimit`, `AiRateLimit/Window` | `5`, `00:01:00` |
+| `AiGeneration/VerifyAnswers` | Environment-specific answer verification toggle |
+
+The API checks permissions, job quota and rate limits; the worker checks token ceilings before each model call. Preserve the exact key names used by .NET configuration binding.
+
+## 3. Verify the configuration
+
+Run from the repository in Bash/WSL or CloudShell with AWS CLI, `jq` and suitable permissions:
 
 ```bash
-# Run the automated verification script for all 33 parameters
 ./infra/ssm/verify-ssm.sh
-
-# Or count parameters under the application namespace /exammaker/dev/
 aws ssm get-parameters-by-path \
-  --path "/exammaker/dev" \
-  --recursive \
-  --region ap-southeast-1 \
-  --query 'length(Parameters)'
+  --path /exammaker/dev --recursive --region ap-southeast-1 \
+  --query 'Parameters[].{Name:Name,Type:Type}' --output table
 ```
 
-{{% notice tip %}}
-**Least Privilege Security Design:**
-- Isolating 2 administrative DB secrets under /exammaker-ops/dev/* ensures em-exammaker-ec2-role can only read /exammaker/dev/*, preventing runtime exposure of admin credentials.
-- Keeping all parameters on the **Standard tier** with default KMS key lias/aws/ssm maintains **/month** configuration management cost.
-{{% /notice %}}
+The listing prints names/types, not secret values. Restrict `aem-exammaker-ec2-role` to the application prefix and deny access to operational DB administrator secrets. Use `alias/aws/ssm` as configured; charges depend on tier, KMS and actual usage.
+
+At the reviewed revision, the SSM scripts still check the legacy CloudFront `Origin/VerifySecret` key. This does not mean CloudFront is active. Record legacy compatibility checks separately; do not re-enable the former architecture merely to satisfy one.
+
+## Implementation references
+
+- [infra/ssm/setup-ssm.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/ssm/setup-ssm.sh)
+- [infra/ssm/verify-ssm.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/ssm/verify-ssm.sh)
+- [backend/src/ExamMaker.Application/Ai/AiQuotaOptions.cs](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/AiQuotaOptions.cs)

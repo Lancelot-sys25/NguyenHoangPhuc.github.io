@@ -11,7 +11,7 @@ pre: "<b>5.1. </b>"
 
 Dự án kết hợp **Next.js, ASP.NET Core .NET 10 và PostgreSQL** với các dịch vụ AWS. Mục tiêu là nối liền quá trình sinh câu hỏi, quản lý ngân hàng, ghép đề, duyệt và xuất đề, đồng thời giữ quyền quyết định chuyên môn ở người dùng.
 
-Workshop này giới thiệu kiến trúc và luồng triển khai của dự án trong chương trình FCJ/FCAJ. Nội dung được đối chiếu với [mã nguồn tại commit `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6) và sơ đồ kiến trúc do nhóm cung cấp.
+Workshop này giới thiệu kiến trúc và luồng triển khai của dự án trong chương trình FCJ/FCAJ. Nội dung được đối chiếu với [mã nguồn tại commit `9d96699`](https://github.com/flwndyy/new-ai-exam-maker/tree/9d96699742b008daa1546ee4e8d4fd033068653a) và sơ đồ kiến trúc do nhóm cung cấp.
 
 ## Mục tiêu của workshop
 
@@ -84,8 +84,8 @@ Repo được kiểm tra đã có frontend, backend, worker, test và script/run
 
 ## Tài liệu tham khảo
 
-- [Project context: phạm vi, nghiệp vụ và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md).
-- [AWS runbook: VPC, EC2, RDS, domain và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
-- [Frontend CI/CD qua S3 + SSM + EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md).
-- [Worker: sinh câu hỏi, lọc trùng và kiểm chứng đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs).
-- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a6-question-workflow.md) và [phiên bản đề, snapshot, publish](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a7-exam-workflow.md).
+- [Project context: phạm vi, nghiệp vụ và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md).
+- [AWS runbook: VPC, EC2, RDS, domain và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md).
+- [Frontend CI/CD qua S3 + SSM + EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md).
+- [Worker: sinh câu hỏi, lọc trùng và kiểm chứng đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs).
+- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a6-question-workflow.md) và [phiên bản đề, snapshot, publish](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a7-exam-workflow.md).

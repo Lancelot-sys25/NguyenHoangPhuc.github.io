@@ -1,18 +1,15 @@
 ---
 title : "Testing, Validation & Demo"
-date : 2024-01-01
 weight : 10
 chapter : false
 pre : " <b> 5.10. </b> "
 ---
 
-This section documents the automated CLI validation suite across all provisioned AWS services (`5.3` through `5.9`), end-to-end functional & failure testing via **CloudWatch Logs / Metrics / Alarms**, key **Troubleshooting** lessons, and **Live Demo** verification.
+This is a test procedure aligned with the project code. Current AWS results were not revalidated during this documentation review. Mark a check as passed only after retaining its actual output, timestamp and commit/release.
 
----
+## 1. Verify infrastructure
 
-### 1. Automated Infrastructure Verification via CLI
-
-Run the 7 automated verification scripts from the repository root (or AWS CloudShell) to verify that **Cognito, RDS, SQS, SSM, CloudWatch, Budgets, and IAM/S3 CD** all report **`PASSED`**:
+From the repository in Bash/WSL or CloudShell with AWS CLI, `jq` and appropriate permissions, run:
 
 ```bash
 ./infra/cognito/verify-cognito.sh && \
@@ -24,49 +21,63 @@ Run the 7 automated verification scripts from the repository root (or AWS CloudS
 ./infra/deploy/verify-backend-cd.sh
 ```
 
----
+Retain output and exit codes. If SSM verification still requires the former CloudFront origin secret, consult section 5.6; do not re-enable CloudFront. These scripts do not replace browser or application workflow testing.
 
-### 2. End-to-End Functional Testing & Observability Validation
+## 2. Health and authentication
 
-#### A. Authentication & RBAC Enforcement (Cognito → API)
-1. Open `https://app.khaothiai.xyz/` and sign in with a `teacher` account through Cognito Managed Login (PKCE).
-2. Validate API health and unauthorized request rejection:
+Inside an SSM Session Manager session on EC2, check the API directly:
 
 ```bash
-# Check Backend API health endpoint
-curl -i https://app.khaothiai.xyz/api/health
-
-# Verify unauthenticated request is rejected (expected HTTP 401 Unauthorized)
-curl -i https://app.khaothiai.xyz/api/exams
+curl -fsS http://127.0.0.1:5000/health
+systemctl is-active exammaker-api exammaker-worker
 ```
 
-#### B. Asynchronous AI Generation & Failure Scenarios
-1. **Happy Path:** A teacher submits a request to generate 5 multiple-choice questions → API responds immediately with `202 Accepted` → job enters **`exammaker-dev-ai-jobs`** → background Worker polls via Long Polling (`20s`), invokes **Amazon Bedrock**, and persists generated items to **`exammaker-dev-pg`** (`exammaker`).
-2. **Error & Quota Scenarios:**
-   - Exceeding **`5 requests/minute`** (`AiRateLimit`): Backend returns **`429 Too Many Requests`** to protect Bedrock quotas.
-   - If a job fails **`3` consecutive times**, SQS Redrive Policy isolates the message in **`exammaker-dev-ai-jobs-dlq`** and CloudWatch Alarm **`exammaker-dev-sqs-dlq-depth`** sends an email alert via SNS Topic **`exammaker-dev-alerts`**.
-3. **CloudWatch Logs & Metrics Verification:**
-   - Inspect **CloudWatch → Log groups → `/exammaker/dev/app`** to confirm structured JSON telemetry from API and Worker.
-   - Verify **CloudWatch → Alarms** shows all **10/10 alarms** in green **`OK`** state.
+`/health` is on Kestrel and is not exposed through Nginx by the current configuration. From the tester's machine:
 
----
+```bash
+APP_URL="https://app.khaothiai.xyz"
+curl -I "$APP_URL/"
+curl -i "$APP_URL/api/v1/me"
+```
 
-### 3. Live Product Verification (Live Demo & Video)
+Expect frontend HTTP 200 and an unauthenticated `/api/v1/me` response of 401. Substitute the actual deployment domain if it changes. Sign in through Cognito Authorization Code + PKCE, verify the HTTPS `/auth/callback/` path, then call `/api/v1/me` with an access token and expect 200 for an active internal user. Do not capture or publish the token.
 
-* *Live Production / Demo URL:* [https://app.khaothiai.xyz/](https://app.khaothiai.xyz/)
-* *Demo Walkthrough Video:* *(Attach the team's YouTube / Google Drive End-to-End walkthrough video link before submitting to FCAJ Portal)*
+## 3. End-to-end demonstration
 
-{{% notice warning %}}
-**FCAJ Submission Reminder:** Ensure the Live Demo URL is active or attach a full end-to-end demo video (Cognito login → async AI question generation via SQS/Bedrock → CloudWatch logs/alarms verification) prior to final review.
-{{% /notice %}}
+1. A teacher selects subject, grade, chapter, question type and cognitive level, then requests five questions. Record HTTP 202 and the job ID.
+2. Track the job in the UI and worker logs. Compare kept questions and duplicates dropped; do not assume exactly five survive deduplication and validation.
+3. The teacher checks content, answers and explanations, marks drafts reviewed and submits them.
+4. A same-department head or administrator reviews the content. Verify the author cannot approve their own work.
+5. Compose an exam with approved questions, submit its version and inspect the snapshot. An administrator publishes the approved version.
+6. Export/print the student sheet and answer key separately; check permissions, mathematical content and pagination.
 
----
+## 4. Failure and alert tests
 
-### 4. Troubleshooting & Lessons Learned
+| Scenario | Expected observation |
+| --- | --- |
+| Configured rate limit exceeded | 429 and retry information; default five requests/minute/user |
+| Job/token quota exhausted | API/worker handling depends on the quota; inspect actual job state and error code |
+| Retryable model failure | Job retries/backoff within the attempt limit |
+| Permanent failure or exhausted attempts | Worker can persist `Failed` and delete the message after the DB update succeeds |
+| Message remains unprocessed/undeleted across redeliveries | SQS redrive to DLQ with `maxReceiveCount=3`; separately verify DLQ alarm/SNS |
+| Worker stopped | Heartbeat can correctly enter `ALARM`; verify recovery after restart |
 
-| Issue Encountered | Root Cause | Resolution Applied |
-| :--- | :--- | :--- |
-| **`redirect_mismatch` during Cognito SPA login** | Next.js Static Export enforces `trailingSlash: true`, while initial Cognito Callback URLs omitted the trailing `/`. | Standardized all Callback URLs to `.../auth/callback/` on App Client `exammaker-dev-spa`. |
-| **HTTP timeouts on synchronous AI generation** | Direct Amazon Bedrock calls take 15–45 seconds, blocking API threads and timing out browser requests. | Decoupled via **Amazon SQS** (`Visibility timeout = 300s`, `Long Polling = 20s`) + **DLQ** (`maxReceiveCount = 3`). |
-| **AWS Budgets showing `$0` despite active usage** | Filtering net post-credit costs masked real burn rate until AWS Credits ran out. | Switched aggregation to **`Unblended costs`** with 4 email alert thresholds (`50%`, `80%`, `100%`, `Forecasted 80%`). |
-| **Risk of exposed DB secrets & SSH keys on EC2** | Traditional SSH keys and local `.env` files increase credential leakage surface. | Adopted **SSM Session Manager** (port 22 closed), **GitHub OIDC**, and isolated `/exammaker-ops/dev/*` in SSM Parameter Store. |
+Three business attempts do not mean every failed job appears in the DLQ. Explain outcomes using job records, logs and queue state together. Use a controlled demo environment and protect data that must be retained.
+
+## 5. Submission evidence
+
+| Evidence | What to retain |
+| --- | --- |
+| Tested version | Commit/release, environment and timestamp |
+| Authentication and workflow | Results from sections 2–3, job ID and redacted screenshots |
+| Operations | Logs, alarm history, received SNS email and recovery results |
+| Demonstration | Reachable application URL or the team's complete walkthrough video |
+
+The project documentation uses [app.khaothiai.xyz](https://app.khaothiai.xyz/) as its demo URL; recheck availability and login when submitting. No new video or runtime logs were supplied in this documentation edit to establish that the full AWS workflow has passed.
+
+## Implementation references
+
+- [docs/aws-o4-domain-https.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o4-domain-https.md)
+- [backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
+- [backend/src/ExamMaker.Application/Ai/Worker/AiJobMessageHandler.cs](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobMessageHandler.cs)
+- [docs/context.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md)

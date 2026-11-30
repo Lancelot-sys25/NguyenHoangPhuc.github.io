@@ -44,7 +44,7 @@ Môi trường phục vụ frontend và API qua HTTPS, xử lý job AI bất đ�
 
 **Bắt đầu từ [Tổng quan workshop](5.1-section/), sau đó thực hiện lần lượt các phần.**
 
-Nguồn: [Repository AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md) và [runbook triển khai AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
+Nguồn: [Repository AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md) và [runbook triển khai AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md).
 
 Các mục 5.2–5.10 và hình ảnh được sử dụng lại với sự cho phép từ [Workshop của Trần Gia Bảo](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).
 

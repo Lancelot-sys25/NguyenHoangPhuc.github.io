@@ -1,6 +1,5 @@
 ---
 title : "Điều kiện tiên quyết"
-date : 2024-01-01
 weight : 2
 chapter : false
 pre : " <b> 5.2. </b> "
@@ -53,3 +52,7 @@ node -v
 {{% notice info %}}
 **Cấu hình AWS CLI mặc định:** Đảm bảo chạy `aws configure` (hoặc `aws login` / SSO) với default region `ap-southeast-1` và output format `json` trước khi chạy các script kiểm chứng `./infra/*/verify-*.sh`.
 {{% /notice %}}
+
+## Thứ tự thực hành
+
+Chuẩn bị VPC/security group và EC2/SSM theo mục 5.11–5.12 cùng runbook trước khi tạo các dịch vụ phụ thuộc ở 5.3–5.9. Mục 5.11–5.15 cũng là các trang bằng chứng bổ sung, không có nghĩa mạng và compute chỉ được tạo sau bước kiểm thử. Lệnh `./infra/...sh` dùng Bash/WSL hoặc CloudShell, cần AWS CLI, `jq` và quyền phù hợp. Credit 200 USD là ngân sách phát triển/demo; recurring budget theo quý không cấp thêm credit.

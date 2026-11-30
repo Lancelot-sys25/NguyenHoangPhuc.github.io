@@ -11,7 +11,7 @@ pre: "<b>5.1. </b>"
 
 The project combines **Next.js, ASP.NET Core .NET 10 and PostgreSQL** with AWS services. It connects question generation, a reusable question bank, exam composition, review and export while keeping academic decisions with human reviewers.
 
-This workshop explains the project's architecture and deployment flow within the FCJ/FCAJ program. It is based on [repository revision `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6) and the architecture diagram supplied by the team.
+This workshop explains the project's architecture and deployment flow within the FCJ/FCAJ program. It is based on [repository revision `9d96699`](https://github.com/flwndyy/new-ai-exam-maker/tree/9d96699742b008daa1546ee4e8d4fd033068653a) and the architecture diagram supplied by the team.
 
 ## Workshop objectives
 
@@ -84,8 +84,8 @@ The application focuses on preparing and exporting exams. Online exam delivery, 
 
 ## References
 
-- [Project context: scope, workflow and architecture](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md).
-- [AWS runbook: networking, EC2, RDS, DNS and HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
-- [Frontend CI/CD through S3, SSM and EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md).
-- [Worker generation, deduplication and verification](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs).
-- [Question review](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a6-question-workflow.md) and [exam versions, snapshots and publishing](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a7-exam-workflow.md).
+- [Project context: scope, workflow and architecture](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md).
+- [AWS runbook: networking, EC2, RDS, DNS and HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md).
+- [Frontend CI/CD through S3, SSM and EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md).
+- [Worker generation, deduplication and verification](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs).
+- [Question review](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a6-question-workflow.md) and [exam versions, snapshots and publishing](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a7-exam-workflow.md).

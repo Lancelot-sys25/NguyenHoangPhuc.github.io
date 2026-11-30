@@ -1,71 +1,54 @@
 ---
 title : "Cost Control with AWS Budgets ($200)"
-date : 2024-01-01
 weight : 8
 chapter : false
 pre : " <b> 5.8. </b> "
 ---
 
-In this section, we configure an **AWS Budgets** cost budget (`exammaker-200usd-budget`) with a fixed **$200.00/Quarterly** ceiling aggregated by `Unblended costs` and **4 automated email alert thresholds** to keep total project spending strictly under control.
+The project has **USD 200 in AWS credit for development and demonstration**. The quarterly budget below tracks consumption; its recurring period does not replenish the awarded credit every quarter.
 
----
+## 1. Create the budget
 
-### 1. Create $200.00 Quarterly Cost Budget
-
-#### Step 1: Choose Advanced Cost Budget Setup
-
-1. Open **AWS Billing and Cost Management → Budgets → Create budget**.
-2. Select `Customize (advanced)` → `Cost budget - Recommended`.
+In **Billing and Cost Management → Budgets → Create budget**, choose `Customize (advanced)` and `Cost budget`.
 
 ![Select Customize advanced and Cost budget]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.png" >}})
 
-#### Step 2: Set Budget Name & $200.00 Quarterly Amount
-
-* *Budget name:* `exammaker-200usd-budget`
-* *Period:* `Quarterly`
-* *Budget renewal type:* `Recurring budget`
-* *Budgeting method:* `Fixed`
-* *Budgeted amount:* `$200.00`
+Set name `exammaker-200usd-budget`, period `Quarterly`, renewal `Recurring`, method `Fixed`, and amount `USD 200`. Verify the selected period covers the team's demonstration window.
 
 ![Configure exammaker-200usd-budget with $200.00 quarterly ceiling]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.2.png" >}})
 
-#### Step 3: Scope All AWS Services & Aggregate by `Unblended costs`
-
-* *Budget scope:* `All AWS services (Recommended)`
-* *Aggregate costs by:* `Unblended costs` (measures gross consumption before AWS Credits are applied, giving accurate visibility into real burn rate).
+Choose the intended service scope and `Unblended costs`. Also verify `CostTypes.IncludeCredit=false` and `IncludeRefund=false`, as set by the project script: the aggregation label alone does not establish that credits are excluded.
 
 ![Select All AWS services scope and Unblended costs aggregation]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.3.png" >}})
 
----
+## 2. Configure notifications
 
-### 2. Configure 4 Budget Alert Thresholds
+| Type | Threshold | Equivalent amount |
+| --- | --- | --- |
+| Actual | 50% | USD 100 |
+| Actual | 80% | USD 160 |
+| Actual | 100% | USD 200 |
+| Forecasted | 80% | USD 160 |
 
-#### Configure & Verify 4 Email Alert Thresholds
-
-Attach **4 automated email alerts** so the team receives early warnings before reaching the quarterly ceiling:
-
-1. **Actual cost > `50%`** (`$100.00`) — `Not exceeded`
-2. **Actual cost > `80%`** (`$160.00`) — `Not exceeded`
-3. **Actual cost > `100%`** (`$200.00`) — `Not exceeded`
-4. **Forecasted cost > `80%`** (`$160.00`) — `Not exceeded`
+Add notification recipients and verify the configuration. `Not exceeded` in the screenshot is a point-in-time observation, not a guaranteed future state.
 
 ![Verify 4 budget alert thresholds in Not exceeded state]({{< relurl "images/5-workshop/5.7-AWS-Budgets/17.png" >}})
----
 
-### 3. Verification via AWS CLI
+## 3. Verify
 
 ```bash
-# Run the automated verification script for the /Quarter AWS Budget
 ./infra/budgets/verify-budgets.sh
-
-# Or inspect the budget directly via AWS CLI
-aws budgets describe-budget \
-  --account-id <YOUR_AWS_ACCOUNT_ID> \
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+aws budgets describe-budget --account-id "$ACCOUNT_ID" \
   --budget-name exammaker-200usd-budget
 ```
 
-{{% notice tip %}}
-**FinOps Note — Why Unblended costs Matters:**
-- On accounts funded by AWS Credits, tracking net post-credit costs reports $0 until credits are completely exhausted.
-- Aggregating by **Unblended costs** tracks real gross burn rate immediately, firing early email warnings at **50% ()** actual and **80% ()** forecasted spend.
-{{% /notice %}}
+Verify period, limit, cost types and notification/subscriber settings against the script. Billing and forecasts have reporting delay; do not describe alerts as a real-time spending counter.
+
+**This budget sends notifications; it does not stop services.** Job quotas, rate limits and token ceilings remain necessary in the API/worker. Inspect actual charges in Billing, retain a reserve, and follow section 5.16 after the demonstration is finished.
+
+## Implementation references
+
+- [infra/budgets/setup-budgets.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/budgets/setup-budgets.sh)
+- [infra/budgets/verify-budgets.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/budgets/verify-budgets.sh)
+- [docs/context.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md)

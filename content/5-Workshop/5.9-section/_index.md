@@ -1,67 +1,51 @@
 ---
 title : "IAM Roles & S3 Artifact Bucket Setup"
-date : 2024-01-01
 weight : 9
 chapter : false
 pre : " <b> 5.9. </b> "
 ---
 
-In this section, we establish a keyless, SSH-free security foundation for operations and CI/CD: **3 IAM Roles** (`aem-*`) enforcing **Least Privilege / GitHub OIDC** and a **private S3 Artifact Bucket** (`aem-dev-backend-artifacts-9d07a0f131`) with a 30-day automatic expiration lifecycle rule.
+The active delivery path is **GitHub Actions → private S3 → SSM Run Command → EC2 → Nginx**. S3 stores releases; Nginx serves visitors. This pipeline needs no CloudFront invalidation.
 
----
+## 1. Verify the three IAM roles
 
-### 1. Configure 3 IAM Roles & Permissions Policies
+In **IAM → Roles**, inspect trust and effective permissions, not just role names:
 
-#### Configure 3 Keyless IAM Roles (`aem-*` — 3 matches)
-
-Open **AWS IAM → Roles** and filter by prefix `aem-` to verify all **3 project IAM Roles**:
-
-1. `aem-exammaker-ec2-role` *(Trusted entity: `AWS Service: ec2`)*:
-   - Attaches `AmazonSSMManagedInstanceCore` for SSH-free administration via **SSM Session Manager** (port 22 remains closed).
-   - Scoped inline Least Privilege policies granting access strictly to Amazon SQS (`exammaker-dev-ai-jobs`), 2 Amazon Bedrock models (`Claude Haiku 4.5` & `Claude Sonnet 4.6`), Cognito, read-only SSM Parameter Store under `/exammaker/dev/*`, and S3 Artifact Bucket downloads.
-2. `aem-github-backend-deploy-role` *(Trusted entity: `OIDC token.actions.githubusercontent.com`)*:
-   - Trust Policy locked to the `main` branch of the GitHub repository to upload backend artifacts to S3 and trigger deployments via **SSM Run Command**.
-3. `aem-github-frontend-deploy-role` *(Trusted entity: `OIDC token.actions.githubusercontent.com`)*:
-   - Trust Policy locked to the `main` branch to sync the Next.js Static Export to the Frontend S3 Bucket and trigger CloudFront invalidations.
+| Role | Trust and required permissions |
+| --- | --- |
+| `aem-exammaker-ec2-role` | EC2 service; `AmazonSSMManagedInstanceCore`; scoped runtime SQS, Bedrock, Cognito, application SSM prefix and S3 artifact downloads |
+| `aem-github-backend-deploy-role` | GitHub OIDC restricted to the repository and `main`; backend artifact uploads and SSM deployment to the target instance |
+| `aem-github-frontend-deploy-role` | GitHub OIDC restricted to the repository and `main`; scoped `s3:PutObject`, `ssm:SendCommand`, `ssm:GetCommandInvocation` from the policy template |
 
 ![Verify all 3 aem-* IAM Roles in AWS IAM]({{< relurl "images/5-workshop/5.8-IAM-And-S3-CD/18.png" >}})
 
----
+Check `aud=sts.amazonaws.com` and the corresponding `sub=repo:flwndyy/new-ai-exam-maker:ref:refs/heads/main` trust condition. Keep operational DB administrator secrets outside runtime permissions. Substitute actual account/resource ARNs for template values.
 
-### 2. Create Private S3 Artifact Bucket
+## 2. Private artifact buckets
 
-#### Step 1: Create the Backend Release Artifact S3 Bucket
-
-1. Open **Amazon S3 → Create bucket**.
-2. Configure the bucket identity:
-  * *AWS Region:* `Asia Pacific (Singapore) ap-southeast-1`
-  * *Bucket type:* `General purpose` · **Namespace:** `Global namespace`
-  * *Bucket name:* `aem-dev-backend-artifacts-9d07a0f131`
+Create the backend release bucket in Singapore; the screenshot uses `aem-dev-backend-artifacts-9d07a0f131`. The bucket name must be unique and match the actual deployment configuration.
 
 ![Create S3 bucket aem-dev-backend-artifacts-9d07a0f131 in ap-southeast-1]({{< relurl "images/5-workshop/5.8-IAM-And-S3-CD/19.png" >}})
 
-#### Step 2: Enforce Block All Public Access, SSE-S3 & 30-Day Lifecycle
-
-* *Object Ownership:* `ACLs disabled (recommended)` (`Bucket owner enforced`).
-* *Block Public Access:* enforce `Block all public access = Enabled` (100% private).
-* *Default encryption:* `SSE-S3 (AES-256)` (**$0**).
-* *Lifecycle rule:* automatically expire old build artifacts after `30 days` to avoid unnecessary storage accumulation.
+Enable Block All Public Access, disable ACLs (`Bucket owner enforced`) and use SSE-S3. Verify artifact lifecycle against the runbook, for example expiration after 30 days; storage and requests can still incur charges.
 
 ![Configure ACLs disabled, Block all public access, and SSE-S3]({{< relurl "images/5-workshop/5.8-IAM-And-S3-CD/19.2.png" >}})
----
 
-### 3. Verification via AWS CLI
+The frontend bucket is also a private release store. EC2 downloads the archive/checksum, verifies SHA-256 and switches the website symlink. Do not configure public S3 website hosting for this architecture.
+
+## 3. Verify
 
 ```bash
-# Run the automated verification script for 3 IAM Roles & S3 Artifact Bucket
 ./infra/deploy/verify-backend-cd.sh
-
-# Or list all project IAM Roles with prefix aem-
-aws iam list-roles --query 'Roles[?starts_with(RoleName, em-)].RoleName'
+aws iam list-roles \
+  --query "Roles[?starts_with(RoleName, 'aem-')].RoleName" \
+  --output table
 ```
 
-{{% notice tip %}}
-**Zero Long-Lived Credentials & No Open SSH Port 22:**
-- Server administration runs exclusively over **SSM Session Manager** (AmazonSSMManagedInstanceCore), keeping port 22 closed.
-- GitHub Actions CI/CD authenticates via **OIDC Federation** scoped strictly to the main branch, completely eliminating static AWS Access Keys.
-{{% /notice %}}
+Also verify frontend deployment and its SSM result in section 5.14; the backend verifier does not replace a frontend test. Runtime administration needs no inbound SSH. Retain the target commit/release and deployment logs as evidence.
+
+## Implementation references
+
+- [infra/iam/github-actions-frontend-deploy-policy.example.json](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-frontend-deploy-policy.example.json)
+- [.github/workflows/deploy-frontend.yml](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/.github/workflows/deploy-frontend.yml)
+- [docs/aws-o7-frontend-cicd.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md)

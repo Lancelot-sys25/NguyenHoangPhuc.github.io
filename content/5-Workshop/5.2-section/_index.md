@@ -1,6 +1,5 @@
 ---
 title : "Prerequisites"
-date : 2024-01-01
 weight : 2
 chapter : false
 pre : " <b> 5.2. </b> "
@@ -13,7 +12,7 @@ Before provisioning each AWS service in sections `5.3` → `5.9`, verify that th
 ### 1. AWS Account, Region & IAM Permissions
 
 * *AWS Account:* Active AWS account with dedicated project budget tracking (**`$200.00/Quarterly`** ceiling).
-* *Target AWS Region:* `ap-southeast-1` (Asia Pacific — Singapore) for lowest latency to users in Vietnam.
+* *Target AWS Region:* `ap-southeast-1` (Asia Pacific — Singapore) as selected by the project.
 * *Deployment Permissions:* IAM User/Role with permissions across Cognito, RDS, SQS, SSM, CloudWatch, SNS, Budgets, IAM, S3, EC2, and Bedrock. **Never use the AWS Root Account** for daily operations.
 * *Amazon Bedrock Model Access:* Enabled access to the 2 inference profiles on **Amazon Bedrock**:
   * `global.anthropic.claude-haiku-4-5-20251001-v1:0` (cost-effective dev/test model)
@@ -53,3 +52,7 @@ node -v
 {{% notice info %}}
 **Default AWS CLI Profile:** Configure `aws configure` (or `aws login` / SSO) with default region `ap-southeast-1` and output format `json` before running the automated verification scripts `./infra/*/verify-*.sh`.
 {{% /notice %}}
+
+## Practical order
+
+Prepare VPC/security groups and EC2/SSM using sections 5.11–5.12 and the runbook before dependent services in 5.3–5.9. Sections 5.11–5.15 also serve as supporting evidence; their numbering does not mean networking and compute are created after testing. Run `./infra/...sh` in Bash/WSL or CloudShell with AWS CLI, `jq` and suitable permissions. The USD 200 credit is for development/demo; a recurring quarterly budget does not grant new credit.

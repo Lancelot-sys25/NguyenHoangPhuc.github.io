@@ -44,7 +44,7 @@ A deployment that serves the frontend and API over HTTPS, processes AI jobs asyn
 
 **Start with [Workshop overview](5.1-section/), then follow the sections in order.**
 
-Source: [AI Exam Maker repository](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md) and [AWS deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
+Source: [AI Exam Maker repository](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md) and [AWS deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md).
 
 Sections 5.2–5.10 and their screenshots are reused with permission from [the workshop by Tran Gia Bao](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).
 

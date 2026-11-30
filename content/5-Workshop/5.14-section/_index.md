@@ -5,47 +5,43 @@ chapter: false
 pre: " <b> 5.14. </b> "
 ---
 
-This section documents O6 and O7. GitHub Actions authenticates to AWS through OIDC, while separate backend and frontend deploy roles keep permissions scoped to the project.
+GitHub Actions uses OIDC for short-lived credentials. Separate backend/frontend deployment roles are restricted to the repository and `main`. The active release path is **S3 → SSM Run Command → EC2**, with Nginx serving the frontend.
 
-The goal is to remove static AWS access keys from CI/CD. Each workflow obtains short-lived credentials from GitHub's OIDC token and assumes only the role required for that deployment.
+## 1. Trust policy and roles
 
-| Control | What to verify | Evidence |
-| --- | --- | --- |
-| Identity federation | GitHub OIDC provider exists | IAM identity-provider screenshot |
-| Least privilege | Backend and frontend roles are separate and repository-scoped | IAM roles and trust policy |
-| Delivery | Workflows complete on `main` | GitHub Actions history |
-| Recovery | Previous frontend artifact remains available | Deployment workflow/runbook |
-
-## Step 1: Verify the OIDC trust foundation
-
-Open **IAM → Identity providers** and confirm `token.actions.githubusercontent.com`. Then open **IAM → Roles** and filter by `aem-`. The backend and frontend deploy roles should show GitHub OIDC as their trusted entity, with trust conditions restricted to the project repository and `main` branch.
+In IAM, verify provider `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`, and the correct repository/branch trust condition. Compare the templates in `infra/iam/`; role names alone do not prove permissions.
 
 ![GitHub OIDC provider]({{< relurl "images/5-workshop/huuphuoc/5.14_1-oidc-provider.png" >}})
 
-*Figure 5.14-1. IAM identity providers page showing the GitHub Actions OIDC provider.*
-
-## Step 2: Verify the deploy roles
-
-Confirm the roles `aem-github-backend-deploy-role` and `aem-github-frontend-deploy-role`. The backend role needs only the permissions required to publish the backend release and trigger the documented deployment path; the frontend role needs the S3 delivery permissions and the configured frontend deployment actions.
+Separate `aem-github-backend-deploy-role` and `aem-github-frontend-deploy-role` scope artifact uploads and SSM calls to the intended instance. The runtime downloads releases using its instance role. Workflows use no long-lived AWS access keys.
 
 ![GitHub deployment roles]({{< relurl "images/5-workshop/huuphuoc/5.14_2-iam-roles.png" >}})
 
-*Figure 5.14-2. IAM roles filtered by the project prefix, including both deploy roles.*
+## 2. Frontend workflow configuration
 
-## Step 3: Verify the deployment workflows
+Verify repository variables `AWS_ROLE_ARN`, `FRONTEND_BUCKET_NAME`, `EC2_INSTANCE_ID`, `FRONTEND_PUBLIC_URL`, `NEXT_PUBLIC_COGNITO_DOMAIN` and `NEXT_PUBLIC_COGNITO_CLIENT_ID`. The `NEXT_PUBLIC_*` values are public build configuration; changing them requires rebuilding the frontend.
 
-Open the repository **Actions** tab and inspect the latest runs for CI, backend deployment, and frontend deployment. A successful backend run publishes the release to the EC2 runtime; a successful frontend run syncs the static build to S3. Review the workflow log when a run fails instead of treating the green summary alone as proof of artifact contents.
+## 3. Follow the actual deployment
+
+1. The workflow runs `npm ci`, builds Next.js `out/`, saves the artifact and packages a release with a SHA-256 checksum.
+2. It uploads the archive, checksum and deployment script to private S3 under a release ID.
+3. It invokes SSM Run Command on EC2 and waits for completion. Verification does not end at the S3 upload.
+4. EC2 downloads and verifies the checksum, extracts under `/var/www/exammaker-frontend/releases/`, then switches the `current` symlink.
+5. The script checks frontend serving. Also verify HTTPS, deep links and `/api/v1/me` as described in section 5.10.
 
 ![GitHub Actions workflow history]({{< relurl "images/5-workshop/huuphuoc/5.14_3-actions-runs.png" >}})
 
-*Figure 5.14-3. GitHub Actions workflow history used to verify CI/CD execution.*
+The Actions screenshot is historical evidence. For acceptance, record the run URL, commit/release ID, SSM outcome and application checks for that deployment.
 
-## Step 4: Verify rollback readiness
+## 4. Rollback and backend deployment
 
-Confirm that the frontend workflow preserves the previous release artifact instead of deleting every older object. A rollback can then restore the last known-good object before a new deployment is attempted.
+The frontend script retains up to five releases and restores the previous symlink on deployment failure when a valid previous release exists. Retaining S3/GitHub artifacts supports redeployment, but does not replace checking symlink rollback on EC2.
 
-The implementation references are `docs/aws-o6-github-oidc.md`, `docs/aws-o7-frontend-cicd.md`, and `infra/deploy/`. The current pipeline does not claim a CloudFront invalidation step because CloudFront was removed from the active architecture.
+The backend workflow packages the API/worker for `linux-arm64` with an EF migration bundle. The bundle runs before switching the symlink; the script then restarts both systemd services and checks `http://127.0.0.1:5000/health`. Code rollback does not reverse migrations: use backward-compatible schema changes and a snapshot before major migrations as documented in the runbook.
 
-{{% notice tip %}}
-The evidence proves both identity and delivery: OIDC removes long-lived keys, trust policies restrict who can assume the roles, and Actions history proves the workflows completed.
-{{% /notice %}}
+## Implementation references
+
+- [.github/workflows/deploy-frontend.yml](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/.github/workflows/deploy-frontend.yml)
+- [infra/deploy/deploy-frontend-on-ec2.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/deploy/deploy-frontend-on-ec2.sh)
+- [infra/deploy/deploy-on-ec2.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/deploy/deploy-on-ec2.sh)
+- [docs/aws-o7-frontend-cicd.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md)

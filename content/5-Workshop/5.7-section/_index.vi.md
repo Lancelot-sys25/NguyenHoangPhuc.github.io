@@ -1,98 +1,65 @@
 ---
 title : "Thiết lập Giám sát CloudWatch & SNS"
-date : 2024-01-01
 weight : 7
 chapter : false
 pre : " <b> 5.7. </b> "
 ---
 
-Trong phần này, chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động với chi phí **$0/tháng** (nằm trọn trong hạn mức AWS Free Tier): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters, và đúng **10/10 Standard CloudWatch Alarms**.
+Giám sát gồm SNS topic `exammaker-dev-alerts`, log group `/exammaker/dev/app` lưu 7 ngày, bốn metric filter và mười standard alarm. Đây là cấu hình mục tiêu; ảnh chỉ ghi lại trạng thái tại thời điểm chụp.
 
----
+## 1. Topic và subscription
 
-### 1. Tạo SNS Topic & Email Subscription
-
-#### Bước 1: Tạo SNS Topic `exammaker-dev-alerts`
-
-1. Mở **Amazon SNS** tại region `ap-southeast-1` → chọn **Topics → Create topic**.
-2. Cấu hình:
-  * *Type:* `Standard`
-  * *Name:* `exammaker-dev-alerts`
-  * *Display name:* `ExamMakerAlert` (Max message size: `256` KiB)
-3. Bấm **Create topic**.
+Trong SNS, tạo **Standard topic** `exammaker-dev-alerts`. Thêm email người phụ trách vận hành và xác nhận từng subscription qua email. `Confirmed` chỉ xác nhận đăng ký; phải kiểm tra riêng việc nhận email khi alarm đổi trạng thái.
 
 ![Tạo Amazon SNS Topic exammaker-dev-alerts]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/13.png" >}})
 
-#### Bước 2: Đăng ký Email Subscription cho đội kỹ thuật
-
-1. Trong trang chi tiết topic `exammaker-dev-alerts`, chọn **Create subscription**.
-2. Chọn **Protocol:** `Email` và nhập địa chỉ email của các thành viên đội vận hành (**4 email subscribers**).
-3. Xác nhận link **Confirm subscription** trong hộp thư đến để chuyển trạng thái sang `Confirmed`.
-
 ![Đăng ký Email Subscription cho SNS Topic]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/13.2.png" >}})
 
----
+## 2. Log group và metric filter
 
-### 2. Tạo Log Group 7 Ngày & Metric Filters
-
-#### Bước 1: Tạo CloudWatch Log Group `/exammaker/dev/app` lưu giữ 7 ngày
-
-1. Mở **Amazon CloudWatch → Logs → Log groups → Create log group**.
-2. Cấu hình:
-  * *Log group name:* `/exammaker/dev/app`
-  * *Retention setting:* `1 week (7 days)` (đảm bảo dung lượng log luôn nằm dưới hạn mức 5 GB miễn phí)
-  * *Log class:* `Standard`
+Trong CloudWatch Logs, tạo `/exammaker/dev/app`, class `Standard`, retention `7 days`. Retention giới hạn thời gian lưu, không bảo đảm tổng lượng log dưới hạn mức miễn phí.
 
 ![Tạo CloudWatch Log Group /exammaker/dev/app với Retention 7 ngày]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/14.png" >}})
 
-#### Bước 2: Tạo 4 Metric Filters vào Namespace `ExamMaker/Dev`
-
-Trong Log Group `/exammaker/dev/app`, chọn tab **Metric filters → Create metric filter** để trích xuất 4 chỉ số vận hành vào namespace `ExamMaker/Dev` (`Metric value = 1`, `Unit = Count`):
-1. `Api5xxCount` (đếm lỗi HTTP 5xx từ backend API)
-2. `WorkerHeartbeat` (nhịp đập xác nhận tiến trình AI Worker đang hoạt động)
-3. `StuckRunningJobs` (phát hiện job bị treo ở trạng thái Running)
-4. `WorkerErrorCount` (đếm ngoại lệ trong quá trình Worker gọi Bedrock / RDS)
+Dùng đúng filter pattern của `infra/cloudwatch/setup-cloudwatch.sh` để tạo `Api5xxCount`, `WorkerHeartbeat`, `StuckRunningJobs`, `WorkerErrorCount` trong namespace `ExamMaker/Dev`. Xác nhận API/worker thực sự gửi log đến group này; tạo group/filter chưa đủ chứng minh đường truyền log hoạt động.
 
 ![Cấu hình CloudWatch Metric Filters vào namespace ExamMaker/Dev]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/14.2.png" >}})
 
----
+## 3. Các alarm cần kiểm tra
 
-### 3. Thiết lập & Kiểm tra 10 CloudWatch Alarms
-
-#### Bộ 10/10 Standard CloudWatch Alarms (`Period = 300s` — Free Tier $0)
-
-Tất cả 10 cảnh báo gửi thông báo trực tiếp về SNS Topic `exammaker-dev-alerts` và đều đạt trạng thái `OK` 100%:
-
-1. `exammaker-dev-worker-heartbeat`: `< 1` trong 5 phút
-2. `exammaker-dev-worker-errors`: `>= 3` lỗi trong 5 phút
-3. `exammaker-dev-api-5xx`: `>= 5` lỗi HTTP 5xx trong 5 phút
-4. `exammaker-dev-ebs-stalled-io`: `> 0` trên ổ EBS gốc
-5. `exammaker-dev-worker-stuck-jobs`: `> 0` job treo trong 5 phút
-6. `exammaker-dev-rds-connections-high`: `> 50` kết nối DB
-7. `exammaker-dev-sqs-dlq-depth`: `> 0` message trong DLQ
-8. `exammaker-dev-sqs-oldest-msg`: tuổi message `> 600s` (10 phút)
-9. `exammaker-dev-ec2-cpu-high`: CPU `> 80%` trong 10 phút (`2 x 5m`)
-10. `exammaker-dev-rds-storage-low`: dung lượng trống `< 2 GB` (`2,147,483,648` bytes)
+| Alarm (`exammaker-dev-` prefix) | Metric / threshold | Evaluation |
+| --- | --- | --- |
+| `worker-heartbeat` | Heartbeat sum `< 1`; missing data is breaching | 1 × 300s |
+| `worker-errors` | Error sum `>= 3` | 1 × 300s |
+| `api-5xx` | HTTP 5xx sum `>= 5` | 1 × 300s |
+| `ebs-stalled-io` | Stalled I/O maximum `> 0` | 1 × 300s |
+| `worker-stuck-jobs` | Expired-lease signal maximum `> 0` | 1 × 300s |
+| `rds-connections-high` | Connection average `> 50` | 1 × 300s |
+| `sqs-dlq-depth` | Visible message maximum `> 0` | 1 × 300s |
+| `sqs-oldest-msg` | Oldest message age maximum `> 600s` | 1 × 300s |
+| `ec2-cpu-high` | CPU average `> 80%` | 2 × 300s |
+| `rds-storage-low` | Free storage minimum `< 2147483648` bytes | 1 × 300s |
 
 ![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/15.png" >}})
----
 
-### 4. Kiểm chứng bằng AWS CLI
+## 4. Kiểm chứng và diễn giải kết quả
 
 ```bash
-# Chạy script nghiệm thu tự động cho SNS, Log Group, 4 Metric Filters & 10 Alarms
 ./infra/cloudwatch/verify-cloudwatch.sh
-
-# Hoặc kiểm tra trạng thái 10 CloudWatch Alarms
 aws cloudwatch describe-alarms \
-  --alarm-name-prefix exammaker-dev- \
-  --region ap-southeast-1 \
-  --query 'MetricAlarms[*].{Name:AlarmName,State:StateValue}' \
+  --alarm-name-prefix exammaker-dev- --region ap-southeast-1 \
+  --query 'MetricAlarms[*].{Name:AlarmName,State:StateValue,Reason:StateReason}' \
   --output table
 ```
 
-{{% notice tip %}}
-**Vận hành Xuất sắc với /tháng (Operational Excellence & Free Tier):**
-- Đặt **Retention = 7 ngày** cho Log Group /exammaker/dev/app giúp tránh tích lũy vượt hạn mức 5 GB miễn phí.
-- Thiết kế vừa khít **10/10 Standard Alarms** (Period = 300s) tận dụng tối đa 10 alarms miễn phí của AWS Free Tier mà vẫn giám sát đủ cả tầng ứng dụng (API 5xx, Worker Heartbeat, Stuck Jobs) lẫn hạ tầng (EC2 CPU, EBS I/O, RDS, SQS DLQ).
-{{% /notice %}}
+Ghi thời điểm kiểm tra, trạng thái và lý do. Khi worker dừng hoặc không phát heartbeat, alarm heartbeat có thể vào `ALARM` đúng thiết kế. `INSUFFICIENT_DATA` cần được giải thích; không đổi ngưỡng hay cách xử lý missing data chỉ để bảng chuyển xanh.
+
+Thử cảnh báo trong môi trường demo có kiểm soát, lưu alarm history và email SNS đã nhận, rồi xác nhận phục hồi. Không dùng điều kiện “10/10 đều OK” để thay thế phép thử cảnh báo.
+
+Chi phí phụ thuộc quyền lợi tài khoản, tổng lượng log, metric, alarm và SNS. Dùng dự toán trong `docs/context.md` và kiểm tra Billing; không cam kết miễn phí toàn bộ.
+
+## Nguồn đối chiếu
+
+- [infra/cloudwatch/setup-cloudwatch.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/cloudwatch/setup-cloudwatch.sh)
+- [infra/cloudwatch/verify-cloudwatch.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/cloudwatch/verify-cloudwatch.sh)
+- [docs/runbooks/cloudwatch.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/runbooks/cloudwatch.md)

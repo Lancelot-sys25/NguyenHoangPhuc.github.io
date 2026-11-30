@@ -1,71 +1,54 @@
 ---
 title : "Kiểm soát Chi phí với AWS Budgets ($200)"
-date : 2024-01-01
 weight : 8
 chapter : false
 pre : " <b> 5.8. </b> "
 ---
 
-Trong phần này, chúng ta thiết lập ngân sách **AWS Budgets** (`exammaker-200usd-budget`) theo chu kỳ quý với định mức cố định **$200.00/Quý**, đo lường trên `Unblended costs` kèm **4 ngưỡng cảnh báo tự động** qua email để kiểm soát chặt chẽ chi phí toàn dự án.
+Dự án có **200 USD AWS credit cho phát triển và demo**. Cấu hình budget theo quý bên dưới dùng để theo dõi mức tiêu thụ; chu kỳ budget không làm số credit được cấp tự gia hạn mỗi quý.
 
----
+## 1. Tạo budget
 
-### 1. Khởi tạo Cost Budget $200.00/Quý
-
-#### Bước 1: Chọn loại ngân sách Cost Budget nâng cao
-
-1. Mở **AWS Billing and Cost Management → Budgets → Create budget**.
-2. Chọn `Customize (advanced)` → `Cost budget - Recommended`.
+Trong **Billing and Cost Management → Budgets → Create budget**, chọn `Customize (advanced)` và `Cost budget`.
 
 ![Chọn Customize advanced và Cost budget]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.png" >}})
 
-#### Bước 2: Thiết lập tên ngân sách & Định mức $200.00/Quý
-
-* *Budget name:* `exammaker-200usd-budget`
-* *Period:* `Quarterly` (Theo quý)
-* *Budget renewal type:* `Recurring budget`
-* *Budgeting method:* `Fixed`
-* *Budgeted amount:* `$200.00`
+Đặt tên `exammaker-200usd-budget`, period `Quarterly`, renewal `Recurring`, budgeting method `Fixed`, amount `200 USD`. Kiểm tra chu kỳ đang bao phủ thời gian demo của nhóm.
 
 ![Thiết lập tên exammaker-200usd-budget và định mức $200.00/Quý]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.2.png" >}})
 
-#### Bước 3: Phạm vi toàn bộ dịch vụ & Tổng hợp theo `Unblended costs`
-
-* *Budget scope:* `All AWS services (Recommended)`
-* *Aggregate costs by:* `Unblended costs` (đo lường trực tiếp trên chi phí gốc phát sinh trước khi trừ AWS Credit để theo dõi chính xác tốc độ tiêu thụ thực tế).
+Chọn phạm vi dịch vụ phù hợp và `Unblended costs`. Đối chiếu thêm `CostTypes.IncludeCredit=false` và `IncludeRefund=false` như script dự án: chỉ chọn tên phép tổng hợp không đủ chứng minh credit đã được loại khỏi phép tính.
 
 ![Chọn phạm vi All AWS services và Unblended costs]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.3.png" >}})
 
----
+## 2. Thiết lập cảnh báo
 
-### 2. Cấu hình 4 Ngưỡng Cảnh báo Ngân sách
+| Loại | Ngưỡng | Giá trị tương ứng |
+| --- | --- | --- |
+| Actual | 50% | 100 USD |
+| Actual | 80% | 160 USD |
+| Actual | 100% | 200 USD |
+| Forecasted | 80% | 160 USD |
 
-#### Thiết lập & Xác nhận 4 Ngưỡng Cảnh báo (`Alert thresholds`)
-
-Gắn **4 ngưỡng cảnh báo tự động gửi email** cho đội vận hành để phát hiện sớm mọi dấu hiệu tăng chi phí bất thường:
-
-1. **Actual cost > `50%`** (`$100.00`) — trạng thái `Not exceeded`
-2. **Actual cost > `80%`** (`$160.00`) — trạng thái `Not exceeded`
-3. **Actual cost > `100%`** (`$200.00`) — trạng thái `Not exceeded`
-4. **Forecasted cost > `80%`** (`$160.00`) — trạng thái `Not exceeded`
+Thêm email nhận cảnh báo và xác minh cấu hình. Trạng thái `Not exceeded` trong ảnh là kết quả tại thời điểm chụp, không phải trạng thái được bảo đảm về sau.
 
 ![Xác nhận 4 ngưỡng cảnh báo trên exammaker-200usd-budget ở trạng thái Not exceeded]({{< relurl "images/5-workshop/5.7-AWS-Budgets/17.png" >}})
----
 
-### 3. Kiểm chứng bằng AWS CLI
+## 3. Kiểm chứng
 
 ```bash
-# Chạy script nghiệm thu tự động cho AWS Budgets /Quý
 ./infra/budgets/verify-budgets.sh
-
-# Hoặc kiểm tra thông tin Budget trực tiếp qua AWS CLI
-aws budgets describe-budget \
-  --account-id <YOUR_AWS_ACCOUNT_ID> \
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+aws budgets describe-budget --account-id "$ACCOUNT_ID" \
   --budget-name exammaker-200usd-budget
 ```
 
-{{% notice tip %}}
-**Lưu ý FinOps — Tại sao bắt buộc chọn Unblended costs?**
-- Khi tài khoản có sẵn AWS Credit, nếu lọc theo chi phí đã trừ Credit (Net Amortized / After Credits), bảng Budgets sẽ luôn báo $0 cho đến khi cạn sạch Credit.
-- Chọn **Unblended costs** giúp đo lường trực tiếp chi phí gốc phát sinh theo thời gian thực, kích hoạt cảnh báo sớm ngay từ mốc **50% ()** và **Forecasted 80% ()**.
-{{% /notice %}}
+Kiểm tra period, limit, cost types và notification/subscriber theo script. Billing và forecast có độ trễ; không mô tả cảnh báo là bộ đếm chi phí thời gian thực.
+
+**Budget chỉ cảnh báo, không tự dừng dịch vụ.** API/worker vẫn cần quota job, rate limit và trần token. Theo dõi chi phí thực tế trong Billing, giữ dự phòng và dọn tài nguyên theo mục 5.16 khi demo đã kết thúc.
+
+## Nguồn đối chiếu
+
+- [infra/budgets/setup-budgets.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/budgets/setup-budgets.sh)
+- [infra/budgets/verify-budgets.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/budgets/verify-budgets.sh)
+- [docs/context.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md)

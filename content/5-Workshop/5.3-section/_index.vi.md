@@ -1,12 +1,11 @@
 ---
 title : "Thiết lập Amazon Cognito"
-date : 2024-01-01
 weight : 3
 chapter : false
 pre : " <b> 5.3. </b> "
 ---
 
-Trong phần này, chúng ta thiết lập dịch vụ định danh **Amazon Cognito User Pool** (`exammaker-dev-users`) ở phân tầng **Essentials** (miễn phí ≤ 10.000 MAU), cấu hình ứng dụng trình duyệt **Single-page application (SPA)** (`exammaker-dev-spa`) sử dụng luồng OAuth 2.0 Authorization Code + PKCE và khởi tạo 3 nhóm phân quyền RBAC (`admin`, `head`, `teacher`).
+Trong phần này, chúng ta thiết lập dịch vụ định danh **Amazon Cognito User Pool** (`exammaker-dev-users`) ở phân tầng **Essentials** (kiểm tra giá và quyền lợi của tài khoản), cấu hình ứng dụng trình duyệt **Single-page application (SPA)** (`exammaker-dev-spa`) sử dụng luồng OAuth 2.0 Authorization Code + PKCE và khởi tạo 3 nhóm phân quyền RBAC (`admin`, `head`, `teacher`).
 
 ---
 
@@ -86,6 +85,7 @@ Lặp lại thao tác tạo 2 nhóm còn lại:
 Sau khi hoàn tất, kiểm tra bảng **Groups** hiển thị đầy đủ 3 nhóm theo đúng thứ tự ưu tiên `1 → 2 → 3`:
 
 ![Kiểm tra danh sách 3 nhóm phân quyền admin, head, teacher]({{< relurl "images/5-workshop/5.2-Cognito/3.2.png" >}})
+
 ---
 
 ### 4. Kiểm chứng bằng AWS CLI
@@ -103,5 +103,6 @@ aws cognito-idp list-user-pools --max-results 10 --region ap-southeast-1
 {{% notice tip %}}
 **Thiết kế Bảo mật (Security Pillar) & Lưu ý tránh lỗi:**
 - Việc tắt **Self-registration** (AllowAdminCreateUserOnly = true) ngăn người lạ từ Internet tự tạo tài khoản và gọi spam làm cạn quota **Amazon Bedrock**.
-- Callback URL bắt buộc có dấu / ở cuối (/auth/callback/) để khớp cấu hình 	railingSlash: true của Next.js Static Export; nếu thiếu dấu / Cognito sẽ trả về lỗi edirect_mismatch.
+- Callback URL bắt buộc có dấu / ở cuối (/auth/callback/) để khớp cấu hình 	railingSlash: true của Next.js Static Export; nếu thiếu dấu / Cognito sẽ trả về lỗi
+edirect_mismatch.
 {{% /notice %}}

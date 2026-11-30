@@ -1,99 +1,65 @@
 ---
 title : "CloudWatch & SNS Monitoring Setup"
-date : 2024-01-01
 weight : 7
 chapter : false
 pre : " <b> 5.7. </b> "
 ---
 
-In this section, we build a proactive monitoring and alerting stack at **$0/month** (100% within AWS Free Tier): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 Metric Filters, and exactly **10/10 Standard CloudWatch Alarms**.
+Monitoring uses SNS topic `exammaker-dev-alerts`, log group `/exammaker/dev/app` with seven-day retention, four metric filters and ten standard alarms. These are target settings; screenshots show only the state at capture time.
 
----
+## 1. Topic and subscriptions
 
-### 1. Create SNS Topic & Email Subscription
-
-#### Step 1: Create the `exammaker-dev-alerts` SNS Topic
-
-1. Open **Amazon SNS** in `ap-southeast-1` → select **Topics → Create topic**.
-2. Configure:
-  * *Type:* `Standard`
-  * *Name:* `exammaker-dev-alerts`
-  * *Display name:* `ExamMakerAlert` (Max message size: `256` KiB)
-3. Click **Create topic**.
+Create the **Standard SNS topic** `exammaker-dev-alerts`. Add the operations contacts and confirm each email subscription. `Confirmed` proves subscription acceptance; separately verify email delivery when an alarm changes state.
 
 ![Create Amazon SNS Topic exammaker-dev-alerts]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/13.png" >}})
 
-#### Step 2: Subscribe Operations Team Emails
-
-1. Inside the `exammaker-dev-alerts` topic, click **Create subscription**.
-2. Select **Protocol:** `Email` and enter the engineering team email addresses (**4 email subscribers**).
-3. Click **Confirm subscription** in each confirmation email so the status transitions to `Confirmed`.
-
 ![Subscribe engineering emails to the SNS topic]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/13.2.png" >}})
 
----
+## 2. Log group and metric filters
 
-### 2. Create 7-Day Log Group & Metric Filters
-
-#### Step 1: Create `/exammaker/dev/app` Log Group with 7-Day Retention
-
-1. Open **Amazon CloudWatch → Logs → Log groups → Create log group**.
-2. Configure:
-  * *Log group name:* `/exammaker/dev/app`
-  * *Retention setting:* `1 week (7 days)` _(keeps log storage well under the 5 GB free tier cap)_
-  * *Log class:* `Standard`
+Create `/exammaker/dev/app` in CloudWatch Logs with class `Standard` and retention `7 days`. Retention limits storage duration; it does not guarantee ingestion stays within a free allowance.
 
 ![Create CloudWatch Log Group /exammaker/dev/app with 7-day retention]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/14.png" >}})
 
-#### Step 2: Create 4 Metric Filters Under Namespace `ExamMaker/Dev`
-
-Inside `/exammaker/dev/app`, open **Metric filters → Create metric filter** to publish 4 operational metrics into namespace `ExamMaker/Dev` (`Metric value = 1`, `Unit = Count`):
-
-1. `Api5xxCount` (tracks HTTP 5xx server errors from the backend API)
-2. `WorkerHeartbeat` (verifies the background AI Worker process is alive)
-3. `StuckRunningJobs` (detects jobs stuck in `Running` state)
-4. `WorkerErrorCount` (counts unhandled Worker exceptions during Bedrock / RDS calls)
+Use the exact filter patterns in `infra/cloudwatch/setup-cloudwatch.sh` for `Api5xxCount`, `WorkerHeartbeat`, `StuckRunningJobs` and `WorkerErrorCount` in namespace `ExamMaker/Dev`. Verify API/worker logs actually arrive: creating a log group and filters alone does not establish working telemetry.
 
 ![Configure CloudWatch Metric Filters in namespace ExamMaker/Dev]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/14.2.png" >}})
 
----
+## 3. Alarms to verify
 
-### 3. Configure & Verify 10 CloudWatch Alarms
-
-#### Complete Set of 10/10 Standard CloudWatch Alarms (`Period = 300s` — Free Tier $0)
-
-All 10 alarms route notifications to the `exammaker-dev-alerts` SNS Topic and report **100% `OK` status**:
-
-1. `exammaker-dev-worker-heartbeat`: `< 1` over 5 minutes
-2. `exammaker-dev-worker-errors`: `>= 3` errors over 5 minutes
-3. `exammaker-dev-api-5xx`: `>= 5` HTTP 5xx responses over 5 minutes
-4. `exammaker-dev-ebs-stalled-io`: `> 0` stalled I/O events on the root EBS volume
-5. `exammaker-dev-worker-stuck-jobs`: `> 0` stuck jobs over 5 minutes
-6. `exammaker-dev-rds-connections-high`: `> 50` database connections
-7. `exammaker-dev-sqs-dlq-depth`: `> 0` messages in the Dead-Letter Queue
-8. `exammaker-dev-sqs-oldest-msg`: oldest message age `> 600s` (10 minutes)
-9. `exammaker-dev-ec2-cpu-high`: CPU utilization `> 80%` for 10 minutes (`2 x 5m`)
-10. `exammaker-dev-rds-storage-low`: free storage space `< 2 GB` (`2,147,483,648` bytes)
+| Alarm (`exammaker-dev-` prefix) | Metric / threshold | Evaluation |
+| --- | --- | --- |
+| `worker-heartbeat` | Heartbeat sum `< 1`; missing data is breaching | 1 × 300s |
+| `worker-errors` | Error sum `>= 3` | 1 × 300s |
+| `api-5xx` | HTTP 5xx sum `>= 5` | 1 × 300s |
+| `ebs-stalled-io` | Stalled I/O maximum `> 0` | 1 × 300s |
+| `worker-stuck-jobs` | Expired-lease signal maximum `> 0` | 1 × 300s |
+| `rds-connections-high` | Connection average `> 50` | 1 × 300s |
+| `sqs-dlq-depth` | Visible message maximum `> 0` | 1 × 300s |
+| `sqs-oldest-msg` | Oldest message age maximum `> 600s` | 1 × 300s |
+| `ec2-cpu-high` | CPU average `> 80%` | 2 × 300s |
+| `rds-storage-low` | Free storage minimum `< 2147483648` bytes | 1 × 300s |
 
 ![Verify all 10/10 CloudWatch Alarms in OK state]({{< relurl "images/5-workshop/5.6-CloudWatch-And-SNS/15.png" >}})
----
 
-### 4. Verification via AWS CLI
+## 4. Verify and interpret results
 
 ```bash
-# Run the automated verification script for SNS, Log Group, 4 Metric Filters & 10 Alarms
 ./infra/cloudwatch/verify-cloudwatch.sh
-
-# Or inspect all 10 CloudWatch Alarms directly
 aws cloudwatch describe-alarms \
-  --alarm-name-prefix exammaker-dev- \
-  --region ap-southeast-1 \
-  --query 'MetricAlarms[*].{Name:AlarmName,State:StateValue}' \
+  --alarm-name-prefix exammaker-dev- --region ap-southeast-1 \
+  --query 'MetricAlarms[*].{Name:AlarmName,State:StateValue,Reason:StateReason}' \
   --output table
 ```
 
-{{% notice tip %}}
-**/Month Operational Excellence (Free Tier Optimization):**
-- Enforcing **7-day log retention** on /exammaker/dev/app keeps log storage comfortably below the 5 GB free tier limit.
-- Provisioning exactly **10/10 Standard Alarms** (Period = 300s) maximizes the 10 free AWS CloudWatch Alarms while covering both application health (API 5xx, Worker Heartbeat, Stuck Jobs) and infrastructure metrics (EC2 CPU, EBS I/O, RDS, SQS DLQ).
-{{% /notice %}}
+Record the check time, state and reason. A stopped worker or absent heartbeat can correctly produce `ALARM`. Explain `INSUFFICIENT_DATA`; do not change thresholds or missing-data handling just to obtain green indicators.
+
+Test notifications in a controlled demo environment, retain alarm history and the received SNS email, then verify recovery. “All ten alarms are OK” is not a substitute for testing alert delivery.
+
+Charges depend on account eligibility, total log volume, metrics, alarms and SNS usage. Use the estimate in `docs/context.md` and inspect Billing rather than promising a zero bill.
+
+## Implementation references
+
+- [infra/cloudwatch/setup-cloudwatch.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/cloudwatch/setup-cloudwatch.sh)
+- [infra/cloudwatch/verify-cloudwatch.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/cloudwatch/verify-cloudwatch.sh)
+- [docs/runbooks/cloudwatch.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/runbooks/cloudwatch.md)

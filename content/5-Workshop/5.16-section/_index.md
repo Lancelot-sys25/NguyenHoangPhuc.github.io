@@ -8,6 +8,10 @@ pre: " <b> 5.16. </b> "
 
 This guide covers the complete teardown procedure for all **AI Exam Maker** infrastructure resources in the **`ap-southeast-1` (Singapore)** region after completing the demo and project evaluation, ensuring zero unexpected background charges.
 
+{{% notice warning %}}
+Perform cleanup after the demonstration ends and after retaining required data, backups and submission evidence. Omitting the final snapshot and deleting snapshots below applies only after deciding that those data no longer need to be kept.
+{{% /notice %}}
+
 {{% notice info %}}
 **Operational Note (if only pausing overnight before the demo day):** When you only choose **Stop temporarily** on **Amazon RDS (`exammaker-dev-pg`)**, AWS keeps the stopped state for a maximum of **7 days** and automatically restarts the database after 7 days, resuming hourly billing. Once the workshop/demo is finished, execute the **complete Cleanup procedure** below in dependency order.
 {{% /notice %}}
@@ -62,7 +66,7 @@ Amazon S3 does not allow deleting a non-empty bucket directly, so each bucket mu
 
 ## Step 4: Release Static Elastic IP Address — *Most Important*
 
-AWS charges **$0.005/hour (about $3.65/month)** for every Public IPv4/Elastic IP allocated to an account, even after the associated EC2 instance is terminated.
+Allocated Public IPv4/Elastic IP addresses can continue to incur charges after EC2 termination. Check account pricing and Billing, and release the address only after confirming it is no longer required.
 
 1. In the **EC2** console, open **Network & Security → Elastic IPs**.
 2. Select the project **`aem-exammaker-eip`** address after the EC2 instance reaches `Terminated` (or disassociate it first).

@@ -1,12 +1,11 @@
 ---
 title : "Amazon Cognito Setup"
-date : 2024-01-01
 weight : 3
 chapter : false
 pre : " <b> 5.3. </b> "
 ---
 
-In this section, we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (free up to ≤ 10,000 MAU), register a browser-based **Single-page application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE, and create 3 RBAC role groups (`admin`, `head`, `teacher`).
+In this section, we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (verify pricing and eligibility for the account), register a browser-based **Single-page application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE, and create 3 RBAC role groups (`admin`, `head`, `teacher`).
 
 ---
 
@@ -86,6 +85,7 @@ Repeat the creation flow for the remaining two groups:
 Verify that the **Groups** table displays all 3 role groups in precedence order `1 → 2 → 3`:
 
 ![Verify all 3 user role groups admin, head, teacher]({{< relurl "images/5-workshop/5.2-Cognito/3.2.png" >}})
+
 ---
 
 ### 4. Verification via AWS CLI
@@ -103,5 +103,6 @@ aws cognito-idp list-user-pools --max-results 10 --region ap-southeast-1
 {{% notice tip %}}
 **Security Pillar Design & Troubleshooting Note:**
 - Disabling **Self-registration** (AllowAdminCreateUserOnly = true) prevents external users from creating accounts and exhausting **Amazon Bedrock** quotas.
-- Callback URLs must include the trailing slash (/auth/callback/) to match Next.js 	railingSlash: true; omitting it triggers a Cognito edirect_mismatch error.
+- Callback URLs must include the trailing slash (/auth/callback/) to match Next.js 	railingSlash: true; omitting it triggers a Cognito
+edirect_mismatch error.
 {{% /notice %}}

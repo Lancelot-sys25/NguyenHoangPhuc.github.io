@@ -5,47 +5,43 @@ chapter: false
 pre: " <b> 5.14. </b> "
 ---
 
-Phần này ghi lại O6 và O7. GitHub Actions xác thực với AWS qua OIDC; backend/frontend deploy role được tách riêng và giới hạn quyền cho project.
+GitHub Actions dùng OIDC để nhận credential ngắn hạn. Hai role deploy backend/frontend được giới hạn theo repository và nhánh `main`. Luồng giao release hiện tại là **S3 → SSM Run Command → EC2**, frontend được Nginx phục vụ.
 
-Mục tiêu là loại bỏ AWS access key tĩnh khỏi CI/CD. Mỗi workflow nhận credential ngắn hạn qua GitHub OIDC và chỉ assume role cần thiết cho deployment đó.
+## 1. Trust policy và role
 
-| Kiểm soát | Nội dung cần kiểm tra | Bằng chứng |
-| --- | --- | --- |
-| Federation | GitHub OIDC provider tồn tại | Ảnh IAM identity provider |
-| Least privilege | Backend/frontend role tách riêng và giới hạn theo repository | Ảnh IAM roles và trust policy |
-| Delivery | Workflow chạy thành công trên `main` | Lịch sử GitHub Actions |
-| Khôi phục | Frontend artifact trước đó vẫn còn | Workflow/runbook deploy |
-
-## Bước 1: Kiểm tra nền tảng OIDC trust
-
-Mở **IAM → Identity providers** và xác nhận `token.actions.githubusercontent.com`. Sau đó vào **IAM → Roles**, lọc theo `aem-`. Hai deploy role backend/frontend phải hiển thị GitHub OIDC là trusted entity; trust condition phải giới hạn đúng repository và nhánh `main`.
+Trong IAM, kiểm tra provider `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`, và trust condition đúng repository/nhánh. Đối chiếu các policy mẫu trong `infra/iam/`; không suy ra quyền chỉ từ tên role.
 
 ![GitHub OIDC provider]({{< relurl "images/5-workshop/huuphuoc/5.14_1-oidc-provider.png" >}})
 
-*Hình 5.14-1. IAM identity providers hiển thị GitHub Actions OIDC provider.*
-
-## Bước 2: Kiểm tra deploy role
-
-Xác nhận hai role `aem-github-backend-deploy-role` và `aem-github-frontend-deploy-role`. Backend role chỉ cần quyền publish backend release và trigger luồng deploy đã ghi; frontend role cần quyền S3 delivery cùng các action deploy frontend.
+Role `aem-github-backend-deploy-role` và `aem-github-frontend-deploy-role` tách riêng quyền upload artifact và gọi SSM trên instance đích. Runtime dùng instance role để tải release; không lưu AWS access key dài hạn trong workflow.
 
 ![GitHub deployment roles]({{< relurl "images/5-workshop/huuphuoc/5.14_2-iam-roles.png" >}})
 
-*Hình 5.14-2. IAM Roles được lọc theo prefix project, gồm hai deploy role.*
+## 2. Cấu hình workflow frontend
 
-## Bước 3: Kiểm tra workflow deployment
+Trong GitHub repository variables, kiểm tra `AWS_ROLE_ARN`, `FRONTEND_BUCKET_NAME`, `EC2_INSTANCE_ID`, `FRONTEND_PUBLIC_URL`, `NEXT_PUBLIC_COGNITO_DOMAIN`, `NEXT_PUBLIC_COGNITO_CLIENT_ID`. Các biến `NEXT_PUBLIC_*` là cấu hình public của bản build; thay đổi chúng cần build lại frontend.
 
-Mở tab **Actions** của repository và kiểm tra các run mới nhất của CI, deploy backend và deploy frontend. Backend run thành công sẽ publish release tới EC2; frontend run thành công sẽ sync static build lên S3. Khi run lỗi, xem workflow log thay vì chỉ dựa vào dòng tổng quan màu xanh.
+## 3. Theo dõi triển khai thực tế
+
+1. Workflow chạy `npm ci`, build Next.js thành `out/`, lưu artifact rồi đóng gói release kèm SHA-256 checksum.
+2. Upload archive, checksum và script deploy lên S3 private theo release ID.
+3. Gọi SSM Run Command tới EC2 và chờ command hoàn tất; không dừng kiểm tra ở bước upload S3.
+4. EC2 tải và kiểm tra checksum, giải nén vào `/var/www/exammaker-frontend/releases/`, rồi chuyển symlink `current`.
+5. Script kiểm tra kết quả phục vụ frontend. Đối chiếu thêm domain HTTPS, deep link và `/api/v1/me` theo mục 5.10.
 
 ![Lịch sử GitHub Actions]({{< relurl "images/5-workshop/huuphuoc/5.14_3-actions-runs.png" >}})
 
-*Hình 5.14-3. Lịch sử workflow GitHub Actions dùng để xác minh CI/CD.*
+Ảnh Actions là lịch sử tại thời điểm chụp. Khi nghiệm thu, ghi run URL, commit/release ID, kết quả SSM và kết quả kiểm tra ứng dụng của lần deploy đó.
 
-## Bước 4: Kiểm tra khả năng rollback
+## 4. Rollback và backend
 
-Xác nhận frontend workflow giữ lại artifact release trước đó thay vì xóa toàn bộ object cũ. Khi cần, có thể khôi phục object cuối cùng hoạt động ổn định trước khi thử deployment mới.
+Script frontend giữ tối đa năm release và có cơ chế trả symlink về release trước nếu deploy thất bại khi còn release trước hợp lệ. Việc lưu artifact S3/GitHub giúp triển khai lại, nhưng không thay thế kiểm tra rollback của symlink trên EC2.
 
-Tài liệu tham chiếu là `docs/aws-o6-github-oidc.md`, `docs/aws-o7-frontend-cicd.md` và `infra/deploy/`. Pipeline hiện tại không khẳng định có CloudFront invalidation vì CloudFront đã được bỏ khỏi kiến trúc hoạt động.
+Backend workflow đóng gói API/worker `linux-arm64` và EF migration bundle. Bundle chạy trước khi đổi symlink, sau đó restart hai systemd service và kiểm tra `http://127.0.0.1:5000/health`. Rollback code không tự đảo ngược migration; cần schema tương thích ngược và snapshot trước migration lớn theo runbook.
 
-{{% notice tip %}}
-Bằng chứng bao gồm cả identity và delivery: OIDC loại bỏ key dài hạn, trust policy giới hạn người được assume role, còn Actions history chứng minh workflow đã chạy xong.
-{{% /notice %}}
+## Nguồn đối chiếu
+
+- [.github/workflows/deploy-frontend.yml](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/.github/workflows/deploy-frontend.yml)
+- [infra/deploy/deploy-frontend-on-ec2.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/deploy/deploy-frontend-on-ec2.sh)
+- [infra/deploy/deploy-on-ec2.sh](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/deploy/deploy-on-ec2.sh)
+- [docs/aws-o7-frontend-cicd.md](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md)

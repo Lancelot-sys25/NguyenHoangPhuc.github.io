@@ -8,6 +8,10 @@ pre: " <b> 5.16. </b> "
 
 Tài liệu hướng dẫn quy trình giải phóng toàn bộ tài nguyên hạ tầng của dự án **AI Exam Maker** tại region **`ap-southeast-1` (Singapore)** sau khi hoàn tất demo và đánh giá dự án, đảm bảo không phát sinh chi phí ngầm ngoài ý muốn.
 
+{{% notice warning %}}
+Chỉ thực hiện dọn dẹp sau khi kết thúc demo và xác nhận dữ liệu, bản sao lưu cùng bằng chứng cần nộp đã được giữ ở nơi phù hợp. Bỏ final snapshot/xóa snapshot như các bước dưới chỉ áp dụng khi đã quyết định không cần giữ dữ liệu đó.
+{{% /notice %}}
+
 {{% notice info %}}
 **Lưu ý vận hành nếu chỉ tạm dừng qua đêm:** Khi chỉ chọn **Stop temporarily** đối với **Amazon RDS (`exammaker-dev-pg`)**, AWS chỉ giữ trạng thái dừng tối đa **7 ngày** và sẽ tự động khởi động lại sau đó, làm phát sinh chi phí theo giờ. Sau khi workshop/demo kết thúc, hãy thực hiện quy trình **Cleanup đầy đủ** theo đúng thứ tự phụ thuộc bên dưới.
 {{% /notice %}}
@@ -62,7 +66,7 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn dữ liệu, vì vậy
 
 ## Bước 4: Release Elastic IP tĩnh — *Quan trọng nhất*
 
-AWS tính **$0.005/giờ (khoảng $3.65/tháng)** cho Public IPv4/Elastic IP được giữ trong account, kể cả sau khi EC2 đã terminate.
+Public IPv4/Elastic IP có thể tiếp tục phát sinh phí khi còn được giữ trong account dù EC2 đã terminate. Kiểm tra giá và Billing của tài khoản; chỉ giải phóng sau khi xác nhận không còn cần địa chỉ này.
 
 1. Trong EC2, mở **Network & Security → Elastic IPs**.
 2. Chọn Elastic IP dự án **`aem-exammaker-eip`** sau khi EC2 chuyển sang `Terminated` (hoặc disassociate trước).
