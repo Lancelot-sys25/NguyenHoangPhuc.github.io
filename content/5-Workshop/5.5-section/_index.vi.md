@@ -1,39 +1,77 @@
 ---
-title: "EC2 và PostgreSQL"
-weight: 5
-chapter: false
-pre: "<b>5.5. </b>"
+title : "Thiết lập Hàng đợi Amazon SQS & DLQ"
+date : 2024-01-01
+weight : 5
+chapter : false
+pre : " <b> 5.5. </b> "
 ---
 
-## Máy chủ EC2
+Trong phần này, chúng ta thiết lập kiến trúc xử lý bất đồng bộ bằng **Amazon SQS** cho các tác vụ sinh câu hỏi và thẩm định đáp án bằng AI (kéo dài 15–45 giây), bao gồm hàng đợi thư chết **Dead-Letter Queue** (`exammaker-dev-ai-jobs-dlq`) và hàng đợi chính (`exammaker-dev-ai-jobs`) với **Visibility timeout 300 giây**, **Long Polling 20 giây** và **Redrive Policy (`maxReceiveCount = 3`)**.
 
-Runbook chọn **Amazon Linux 2023 ARM64, EC2 `t4g.small`, ổ gốc gp3 30 GB và Elastic IP**. Nginx, frontend tĩnh, API và worker chạy chung trên máy này. Publish ứng dụng .NET dạng self-contained cho `linux-arm64`.
+---
 
-| Thành phần | Cấu hình |
-| --- | --- |
-| Điểm truy cập công khai | Nginx ở cổng 443; cổng 80 phục vụ ACME challenge và chuyển sang HTTPS. |
-| API | Kestrel tại `127.0.0.1:5000`, truy cập qua Nginx với `/api/*`. |
-| Frontend | Nginx phục vụ `/var/www/exammaker-frontend/current`, là symlink đến release. |
-| Release backend | `/opt/exammaker/releases/<release-id>`, được chọn qua `/opt/exammaker/current`. |
-| Tiến trình | Hai systemd service `exammaker-api` và `exammaker-worker` độc lập, có giới hạn tài nguyên. |
-| Quản trị | Systems Manager Session Manager; không mở inbound SSH. |
+### 1. Khởi tạo Hàng đợi Thư chết (DLQ)
 
-## PostgreSQL private
+#### Tạo Dead-Letter Queue (`exammaker-dev-ai-jobs-dlq`) trước hàng đợi chính
 
-Dùng RDS PostgreSQL 16 trên `db.t4g.micro`, Single-AZ, tắt public access. Security Group của database chỉ cho phép kết nối PostgreSQL từ Security Group EC2. DB subnet group dùng hai private subnet ở hai Availability Zone; database instance vẫn là Single-AZ.
+1. Mở **Amazon SQS** tại region `ap-southeast-1` → bấm **Create queue**.
+2. Cấu hình các thông số:
+  * *Type:* `Standard`
+  * *Name:* `exammaker-dev-ai-jobs-dlq`
+  * *Visibility timeout:* `30` Seconds
+  * *Message retention period:* `14` Days (lưu giữ tối đa các job lỗi để đội kỹ thuật phân tích nguyên nhân)
+  * *Delivery delay:* `0` Seconds
+  * *Maximum message size:* `256` KiB
+  * *Receive message wait time:* `0` Seconds
+  * *Encryption:* `Enabled` — `Amazon SQS key (SSE-SQS)` (**$0**).
+3. Bấm **Create queue**.
 
-Runbook cấu hình mã hóa lưu trữ, kết nối DB qua TLS, ổ gp3 20 GB và trần autoscaling 40 GB. Lưu connection string dạng SecureString trong Parameter Store. Áp dụng migration qua deployment bundle, đồng thời kiểm tra riêng sao lưu và khôi phục.
+![Khởi tạo Dead-Letter Queue exammaker-dev-ai-jobs-dlq]({{< relurl "images/5-workshop/5.4-SQS-And-DLQ/8.png" >}})
 
-## Kiểm tra trên EC2
+---
 
-Chạy các lệnh chỉ đọc sau qua Session Manager:
+### 2. Khởi tạo Hàng đợi Chính (Main Queue)
+
+#### Tạo Main Queue (`exammaker-dev-ai-jobs`) kèm Long Polling & Redrive Policy
+
+1. Trong **Amazon SQS**, bấm **Create queue**.
+2. Thiết lập cấu hình tối ưu cho Worker gọi Amazon Bedrock:
+  * *Type:* `Standard`
+  * *Name:* `exammaker-dev-ai-jobs`
+  * *Visibility timeout:* `300` Seconds (5 phút) — lớn hơn thời gian xử lý tối đa của Worker để SQS không giao trùng cùng một job.
+  * *Message retention period:* `4` Days
+  * *Delivery delay:* `0` Seconds
+  * *Maximum message size:* `256` KiB
+  * *Receive message wait time (Long Polling):* `20` Seconds — giảm 99% số lượng empty receive requests, nằm trọn trong 1 triệu request miễn phí/tháng.
+  * *Encryption:* `Amazon SQS key (SSE-SQS)` (**$0**).
+  * *Dead-letter queue (Redrive policy):* chọn `exammaker-dev-ai-jobs-dlq` với **Maximum receives = `3`**.
+3. Bấm **Create queue**.
+
+![Khởi tạo Main Queue exammaker-dev-ai-jobs với Visibility timeout 300s và Long Polling 20s]({{< relurl "images/5-workshop/5.4-SQS-And-DLQ/9.png" >}})
+
+---
+
+### 3. Kiểm tra Kết quả 2 Hàng đợi SQS
+
+#### Xác nhận danh sách `Queues (2)` sẵn sàng tiếp nhận AI Jobs
+
+Kiểm tra màn hình tổng quan **Amazon SQS → Queues** xác nhận đã có đủ **2 hàng đợi** (`exammaker-dev-ai-jobs` và `exammaker-dev-ai-jobs-dlq`) ở trạng thái sạch (`Messages available = 0`, `Messages in flight = 0`):
+
+![Xác nhận danh sách 2 hàng đợi SQS sẵn sàng]({{< relurl "images/5-workshop/5.4-SQS-And-DLQ/10.png" >}})
+---
+
+### 4. Kiểm chứng bằng AWS CLI
 
 ```bash
-systemctl is-active exammaker-api exammaker-worker
-curl --fail http://127.0.0.1:5000/health
-sudo nginx -t
+# Chạy script nghiệm thu tự động cho SQS & DLQ
+./infra/sqs/verify-sqs.sh
+
+# Hoặc liệt kê các hàng đợi của dự án
+aws sqs list-queues --queue-name-prefix exammaker-dev --region ap-southeast-1
 ```
 
-Kiểm tra thêm log worker và một job thử. API health thành công chưa xác nhận rằng hàng đợi hay kết nối dữ liệu hoạt động đúng.
-
-Tham khảo: [thiết lập EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o3-ec2-ssm.md), [runbook RDS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/rds.md), [mẫu systemd](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/systemd).
+{{% notice tip %}}
+**Độ tin cậy & Tối ưu Chi phí (Reliability & Cost Pillars):**
+- **Visibility timeout = 300s** đảm bảo lớn hơn thời gian Worker gọi Amazon Bedrock (15–45 giây), ngăn SQS giao trùng cùng một job cho nhiều tiến trình.
+- **Long Polling (ReceiveMessageWaitTimeSeconds = 20)** giảm ~99% số lượng empty polling requests, giúp toàn bộ lưu lượng SQS nằm trọn trong hạn mức **1 triệu request miễn phí/tháng**.
+{{% /notice %}}

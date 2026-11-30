@@ -1,34 +1,107 @@
 ---
-title: "Kiến trúc AWS"
-weight: 3
-chapter: false
-pre: "<b>5.3. </b>"
+title : "Thiết lập Amazon Cognito"
+date : 2024-01-01
+weight : 3
+chapter : false
+pre : " <b> 5.3. </b> "
 ---
 
-## Kiến trúc AI Exam Maker
+Trong phần này, chúng ta thiết lập dịch vụ định danh **Amazon Cognito User Pool** (`exammaker-dev-users`) ở phân tầng **Essentials** (miễn phí ≤ 10.000 MAU), cấu hình ứng dụng trình duyệt **Single-page application (SPA)** (`exammaker-dev-spa`) sử dụng luồng OAuth 2.0 Authorization Code + PKCE và khởi tạo 3 nhóm phân quyền RBAC (`admin`, `head`, `teacher`).
 
-![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16, gồm EC2, Nginx, API, worker, RDS private, SQS, Bedrock và các dịch vụ triển khai.](/images/architecture/ai-exam-maker-aws-numbered.png)
+---
 
-*Sơ đồ do nhóm dự án cung cấp. Các số định danh thành phần; kết nối thể hiện luồng truy cập, AI và triển khai.*
+### 1. Khởi tạo User Pool & Ứng dụng SPA
 
-## Các luồng kết nối
+#### Bước 1: Tạo User Pool và App Client SPA
 
-| Luồng | Cách hoạt động |
-| --- | --- |
-| Website | Trình duyệt truy cập tên miền ứng dụng qua HTTPS; Nginx trên EC2 phục vụ frontend Next.js tĩnh. |
-| API | Trình duyệt gọi cùng tên miền tại `/api/v1/...`; Nginx chuyển tiếp `/api/*` tới API ở cổng loopback 5000. |
-| Đăng nhập | Cognito thực hiện Authorization Code + PKCE; API kiểm access token và đọc quyền người dùng nội bộ từ PostgreSQL. |
-| Job AI | API tạo job và gửi ID vào SQS. Worker claim job, gọi Bedrock, kiểm tra kết quả và lưu câu hỏi nháp. |
-| Dữ liệu | API và worker kết nối RDS PostgreSQL 16 private. Security Group của RDS chỉ nhận cổng 5432 từ Security Group của EC2. |
-| Triển khai | GitHub Actions nhận quyền IAM qua OIDC, tải release lên S3 private và gọi SSM Run Command trên EC2. |
-| Vận hành | Parameter Store cung cấp cấu hình; CloudWatch nhận log/metric và gửi cảnh báo qua SNS. |
+1. Mở **Amazon Cognito** tại region `ap-southeast-1` → chọn **User pools** → bấm **Create user pool**.
+2. Cấu hình thông tin ứng dụng ban đầu:
+  * *Application type:* `Single-page application (SPA)` (Public client, không sinh Client Secret trên trình duyệt).
+  * *Name your application (App client):* `exammaker-dev-spa`.
+  * *User pool name:* `exammaker-dev-users` (Phân tầng `ESSENTIALS` — Free Tier ≤ 10.000 MAU).
+  * *Options for sign-in identifiers:* chọn `Email` (không phân biệt chữ hoa/thường).
 
-## Quyết định về mạng và máy chủ
+![Khởi tạo Amazon Cognito User Pool và App Client SPA]({{< relurl "images/5-workshop/5.2-Cognito/1.png" >}})
 
-Nginx, frontend tĩnh, API và worker dùng chung EC2 `t4g.small` ARM64. RDS sử dụng `db.t4g.micro`, Single-AZ. DB subnet group gồm các private subnet ở hai Availability Zone, còn database instance vẫn chạy Single-AZ.
+#### Bước 2: Tắt Self-registration & Cấu hình Return URL
 
-DNS ứng dụng trỏ trực tiếp về Elastic IP. Phương án hiện tại không dùng CloudFront, ALB hay NAT Gateway. S3 lưu gói release thay vì trực tiếp phục vụ frontend công khai.
+1. Tại mục **Configure options**:
+  * *Self-registration:* **Tắt / Unchecked** (`AllowAdminCreateUserOnly = true`) — chỉ quản trị viên mới được cấp tài khoản giáo viên, ngăn người lạ tự đăng ký spam gọi Amazon Bedrock.
+  * *Required attributes for sign-up:* chọn `email`.
+  * *Return URL:* nhập `http://localhost:3000/auth/callback/` (khớp `trailingSlash: true` của Next.js Static Export).
+2. Bấm **Create user directory** để hoàn tất khởi tạo.
 
-Hạ tầng lưu trữ ứng dụng nằm tại Singapore. Inference profile toàn cầu của Bedrock có thể định tuyến xử lý AI sang region khác. Một máy EC2 và database Single-AZ phù hợp ngân sách demo nhưng có giới hạn về tính sẵn sàng.
+![Tắt Self-registration và thiết lập Return URL]({{< relurl "images/5-workshop/5.2-Cognito/1.2.png" >}})
 
-Tham khảo: [kiến trúc dự án](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md), [runbook mạng](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o2-vpc-security-groups.md), [cấu hình Nginx](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/nginx/exammaker.conf.example).
+---
+
+### 2. Cấu hình Managed Login, PKCE & Scopes
+
+#### Bước 1: Cấu hình Callback & Sign-out URLs
+
+1. Vào **App clients → `exammaker-dev-spa` → tab Login pages → Edit**.
+2. Thiết lập danh sách URL hợp lệ cho cả môi trường phát triển (`localhost`) và môi trường sản phẩm (`app.khaothiai.xyz`):
+  * *Allowed callback URLs:*
+     - `http://localhost:3000/auth/callback/`
+     - `https://app.khaothiai.xyz/auth/callback/`
+  * *Allowed sign-out URLs:*
+     - `http://localhost:3000/`
+     - `https://app.khaothiai.xyz/`
+  * *Identity providers:* `Cognito user pool`.
+
+![Cấu hình Allowed callback URLs và sign-out URLs]({{< relurl "images/5-workshop/5.2-Cognito/2.png" >}})
+
+#### Bước 2: Cấu hình OAuth 2.0 Grant Types, Scopes & Token TTL
+
+1. **OAuth 2.0 grant types:** Chỉ bật `Authorization code grant` (kết hợp PKCE, tắt hoàn toàn Implicit grant kém an toàn).
+2. **OpenID Connect scopes (3 scopes):** chọn `Email`, `OpenID`, `Profile`.
+3. **Token Expiration (TTL):**
+  * *Access Token:* `60 phút`
+  * *ID Token:* `60 phút`
+  * *Refresh Token:* `7 ngày`
+4. Bấm **Save changes**.
+
+![Cấu hình Authorization code grant PKCE và 3 OIDC scopes]({{< relurl "images/5-workshop/5.2-Cognito/2.2.png" >}})
+
+---
+
+### 3. Khởi tạo 3 Nhóm Phân quyền Người dùng
+
+#### Bước 1: Tạo nhóm phân quyền đầu tiên (`admin`)
+
+1. Trong User Pool `exammaker-dev-users`, vào menu trái **User management → Groups → Create group**.
+2. Nhập thông tin cho nhóm `admin` (tên nhóm viết thường hoàn toàn để khớp OpenAPI contract):
+  * *Group name:* `admin`
+  * *Description:* `System administrators (publish, user/catalog management, fallback review)`
+  * *Precedence:* `1`
+
+![Khởi tạo nhóm phân quyền admin với Precedence 1]({{< relurl "images/5-workshop/5.2-Cognito/3.png" >}})
+
+#### Bước 2: Tạo tiếp `head`, `teacher` & Kiểm tra danh sách Groups
+
+Lặp lại thao tác tạo 2 nhóm còn lại:
+- **Group 2 — `head`** (`Precedence = 2`): `Department heads (teacher permissions plus department review)`
+- **Group 3 — `teacher`** (`Precedence = 3`): `Teachers (generate AI questions, manage own questions and exams)`
+
+Sau khi hoàn tất, kiểm tra bảng **Groups** hiển thị đầy đủ 3 nhóm theo đúng thứ tự ưu tiên `1 → 2 → 3`:
+
+![Kiểm tra danh sách 3 nhóm phân quyền admin, head, teacher]({{< relurl "images/5-workshop/5.2-Cognito/3.2.png" >}})
+---
+
+### 4. Kiểm chứng bằng AWS CLI
+
+Chạy lệnh sau để xác nhận User Pool, App Client SPA (PKCE) và 3 nhóm phân quyền đã được tạo đúng cấu hình:
+
+```bash
+# Chạy script nghiệm thu tự động của dự án
+./infra/cognito/verify-cognito.sh
+
+# Hoặc kiểm tra trực tiếp bằng AWS CLI
+aws cognito-idp list-user-pools --max-results 10 --region ap-southeast-1
+```
+
+{{% notice tip %}}
+**Thiết kế Bảo mật (Security Pillar) & Lưu ý tránh lỗi:**
+- Việc tắt **Self-registration** (AllowAdminCreateUserOnly = true) ngăn người lạ từ Internet tự tạo tài khoản và gọi spam làm cạn quota **Amazon Bedrock**.
+- Callback URL bắt buộc có dấu / ở cuối (/auth/callback/) để khớp cấu hình 	railingSlash: true của Next.js Static Export; nếu thiếu dấu / Cognito sẽ trả về lỗi edirect_mismatch.
+{{% /notice %}}

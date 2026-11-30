@@ -1,31 +1,73 @@
 ---
-title: "Xử lý AI với SQS và Bedrock"
-weight: 6
-chapter: false
-pre: "<b>5.6. </b>"
+title : "Quản trị Cấu hình SSM Parameter Store"
+date : 2024-01-01
+weight : 6
+chapter : false
+pre : " <b> 5.6. </b> "
 ---
 
-## Sinh câu hỏi bất đồng bộ
+Trong phần này, chúng ta quản trị tập trung toàn bộ **33 tham số cấu hình và thông tin bí mật** trên **AWS Systems Manager Parameter Store** ở phân tầng **Standard ($0/tháng)** — không hardcode secret trong mã nguồn và không lưu file `.env` nhạy cảm trên máy chủ EC2.
 
-API trả về một job thay vì giữ HTTP request chờ Bedrock sinh câu hỏi. Frontend polling trạng thái `Queued`, `Running`, `Succeeded` hoặc `Failed`.
+---
 
-1. API kiểm quyền người dùng, đầu vào và quota yêu cầu; tạo job trong database rồi gửi ID vào SQS.
-2. Worker claim job bằng cập nhật database có điều kiện và duy trì lease/heartbeat.
-3. Trước mỗi lần gọi model, worker kiểm giới hạn token; ghi nhận token cho sinh câu hỏi, retry và kiểm chứng.
-4. Kết quả được parse và kiểm tra cấu trúc. Câu trùng trong lô hoặc với ngân hàng cùng môn/chương bị loại; job ghi tổng số câu đã loại.
-5. Kiểm chứng đáp án tùy chọn tạo kết quả `Agree`, `Disagree` hoặc `NotChecked` cho dạng câu được hỗ trợ.
-6. Worker lưu câu hỏi nháp và trạng thái hoàn tất job trong cùng transaction, rồi mới xóa message SQS.
+### 1. Khởi tạo Tham số Cấu hình Chuẩn
 
-Kiểm chứng độc lập áp dụng cho trắc nghiệm, đúng/sai và trả lời ngắn. Câu tự luận cần con người đánh giá. Câu hỏi AI vẫn là bản nháp cho đến khi tác giả rà soát và một người có quyền khác phê duyệt.
+#### Bước 1: Tạo tham số theo cấu trúc đường dẫn `/exammaker/dev/*`
 
-## Giao lại message và phục hồi
+1. Mở **AWS Systems Manager → Parameter Store → Create parameter**.
+2. Cấu hình tham số mẫu `/exammaker/dev/Bedrock/ModelId` (cho phép ứng dụng .NET 10 nạp tự động vào `IConfiguration` lúc khởi động):
+  * *Name:* `/exammaker/dev/Bedrock/ModelId`
+  * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
+  * *Tier:* `Standard` (tối đa 10.000 parameters, kích thước ≤ 4 KB, chi phí **$0**)
 
-SQS Standard có thể giao một message nhiều lần. Cơ chế claim job, kiểm attempt và khóa duy nhất theo job/vị trí câu ngăn việc ghi kết quả lặp. Heartbeat gia hạn lease của job và thời gian ẩn message.
+![Tạo tham số /exammaker/dev/Bedrock/ModelId ở Tier Standard]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.png" >}})
 
-Lỗi tạm thời được retry với backoff có giới hạn. Hàng đợi có chính sách DLQ; worker cũng đánh dấu rõ các lỗi kết thúc xử lý. Tác vụ phục hồi xử lý job đang chạy nhưng hết lease và gửi lại job còn Queued do enqueue chưa thành công.
+#### Bước 2: Chọn Type (`String` / `SecureString`) & Giá trị
 
-## Kiểm tra
+* *Type:* `String` (đối với các biến nhạy cảm như mật khẩu DB, chọn `SecureString` kèm KMS key mặc định `alias/aws/ssm` — chi phí $0).
+* *Data type:* `text`
+* *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (chuyển sang `global.anthropic.claude-sonnet-4-6` khi demo mà không cần sửa mã nguồn).
+- Bấm **Create parameter**.
 
-Thử giao message trùng, dừng worker quanh thời điểm commit, timeout, đầu ra AI sai cấu trúc, hết token và hết lease. Dùng fake model cùng kiểm thử tích hợp PostgreSQL trong repo trước khi tiêu credit Bedrock.
+![Cấu hình Type String và giá trị Bedrock ModelId]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.2.png" >}})
 
-Tham khảo: [mã nguồn worker](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs), [runbook SQS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/sqs.md), [test worker](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/tests/ExamMaker.Infrastructure.Tests/Ai).
+---
+
+### 2. Kiểm tra Danh sách 33 Tham số
+
+#### Kiểm tra danh sách `My parameters` (33 tham số phân tách 2 nhánh)
+
+Hệ thống được nạp đầy đủ **33 tham số**:
+- **31 tham số ứng dụng** dưới nhánh `/exammaker/dev/*` (kết nối RDS, Cognito, SQS, Bedrock, hạn ngạch AI & giới hạn tần suất).
+- **2 tham số mật khẩu vận hành (`SecureString`)** cô lập riêng dưới nhánh `/exammaker-ops/dev/*` để máy chủ EC2 runtime không đọc được mật khẩu admin DB.
+
+Các thông số kiểm soát chi phí AI quan trọng trong SSM:
+* *Hạn ngạch AI (`AiQuota`):*
+  - `JobsPerUserPerDay = 10` · `MaxQuestionsPerJob = 10`
+  - `TokensPerUserPerDay = 100,000` · `SystemTokensPerDay = 500,000`
+  - `MaxNoteLength = 1,000` · `MaxAttempts = 3`
+* *Giới hạn tần suất (`AiRateLimit`):*
+  - `PermitLimit = 5` requests / `Window = 00:01:00` (1 phút)
+
+![Xác nhận tổng cộng 33 tham số trên SSM Parameter Store]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/12.png" >}})
+---
+
+### 3. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động kiểm tra đủ 33 tham số
+./infra/ssm/verify-ssm.sh
+
+# Hoặc đếm số tham số dưới nhánh ứng dụng /exammaker/dev/
+aws ssm get-parameters-by-path \
+  --path "/exammaker/dev" \
+  --recursive \
+  --region ap-southeast-1 \
+  --query 'length(Parameters)'
+```
+
+{{% notice tip %}}
+**Bảo mật Quyền tối thiểu (Least Privilege):**
+- Tách riêng 2 mật khẩu quản trị DB sang nhánh /exammaker-ops/dev/* giúp em-exammaker-ec2-role chỉ được phép đọc /exammaker/dev/*, hoàn toàn không lộ mật khẩu admin ngay cả khi ứng dụng gặp sự cố.
+- Lưu toàn bộ tham số ở phân tầng **Standard** và dùng KMS key mặc định lias/aws/ssm giữ chi phí quản trị cấu hình ở mức **/tháng**.
+{{% /notice %}}

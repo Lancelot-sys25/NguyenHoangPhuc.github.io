@@ -1,36 +1,71 @@
 ---
-title: "CI/CD with S3 and SSM"
-weight: 8
-chapter: false
-pre: "<b>5.8. </b>"
+title : "Cost Control with AWS Budgets ($200)"
+date : 2024-01-01
+weight : 8
+chapter : false
+pre : " <b> 5.8. </b> "
 ---
 
-## GitHub Actions pipelines
+In this section, we configure an **AWS Budgets** cost budget (`exammaker-200usd-budget`) with a fixed **$200.00/Quarterly** ceiling aggregated by `Unblended costs` and **4 automated email alert thresholds** to keep total project spending strictly under control.
 
-The repository contains three workflows: **CI**, **Deploy frontend** and **Deploy backend**. CI runs on pull requests into `dev` and `main`, and pushes to `main`. Deployment workflows run for matching changes on `main` or by manual dispatch.
+---
 
-CI includes a gitleaks secret scan, .NET formatting/build/tests with PostgreSQL 16, and frontend validation/build/tests. Worker tests use a fake model to exercise database and queue behavior without a real Bedrock call.
+### 1. Create $200.00 Quarterly Cost Budget
 
-## Frontend deployment
+#### Step 1: Choose Advanced Cost Budget Setup
 
-1. Build the Next.js static export into `frontend/out`.
-2. Package a versioned release and SHA-256 checksum.
-3. Assume the frontend IAM role using GitHub OIDC and upload to private S3.
-4. Invoke SSM Run Command so EC2 downloads and verifies the package.
-5. Extract to `/var/www/exammaker-frontend/releases/<release-id>`, switch `current`, test/reload Nginx and check assets.
+1. Open **AWS Billing and Cost Management → Budgets → Create budget**.
+2. Select `Customize (advanced)` → `Cost budget - Recommended`.
 
-The frontend script keeps up to five releases and restores the previous symlink when deployment checks fail. There is no CloudFront invalidation step.
+![Select Customize advanced and Cost budget]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.png" >}})
 
-## Backend deployment
+#### Step 2: Set Budget Name & $200.00 Quarterly Amount
 
-Publish the API and Worker as self-contained `linux-arm64` binaries and include the EF Core migration bundle. Upload the release/checksum to S3, then deploy through SSM.
+* *Budget name:* `exammaker-200usd-budget`
+* *Period:* `Quarterly`
+* *Budget renewal type:* `Recurring budget`
+* *Budgeting method:* `Fixed`
+* *Budgeted amount:* `$200.00`
 
-Run migrations before switching the backend symlink. Restart both systemd services and check API health plus service status. Failed health checks trigger code rollback. A manual pre-migration RDS snapshot is available as an optional workflow input.
+![Configure exammaker-200usd-budget with $200.00 quarterly ceiling]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.2.png" >}})
 
-Rolling back application binaries does not reverse a database migration; compatible schema changes and a restore plan remain necessary.
+#### Step 3: Scope All AWS Services & Aggregate by `Unblended costs`
 
-## Release checks
+* *Budget scope:* `All AWS services (Recommended)`
+* *Aggregate costs by:* `Unblended costs` (measures gross consumption before AWS Credits are applied, giving accurate visibility into real burn rate).
 
-Confirm the source SHA, artifact checksum, SSM result, active release and frontend/API behavior. Keep IAM trust restricted to the intended repository and branch; use separate frontend/backend deployment roles.
+![Select All AWS services scope and Unblended costs aggregation]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.3.png" >}})
 
-References: [CI workflow](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/.github/workflows/ci.yml), [frontend pipeline](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md), [backend deployment and rollback](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/cd-backend.md).
+---
+
+### 2. Configure 4 Budget Alert Thresholds
+
+#### Configure & Verify 4 Email Alert Thresholds
+
+Attach **4 automated email alerts** so the team receives early warnings before reaching the quarterly ceiling:
+
+1. **Actual cost > `50%`** (`$100.00`) — `Not exceeded`
+2. **Actual cost > `80%`** (`$160.00`) — `Not exceeded`
+3. **Actual cost > `100%`** (`$200.00`) — `Not exceeded`
+4. **Forecasted cost > `80%`** (`$160.00`) — `Not exceeded`
+
+![Verify 4 budget alert thresholds in Not exceeded state]({{< relurl "images/5-workshop/5.7-AWS-Budgets/17.png" >}})
+---
+
+### 3. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for the /Quarter AWS Budget
+./infra/budgets/verify-budgets.sh
+
+# Or inspect the budget directly via AWS CLI
+aws budgets describe-budget \
+  --account-id <YOUR_AWS_ACCOUNT_ID> \
+  --budget-name exammaker-200usd-budget
+```
+
+{{% notice tip %}}
+**FinOps Note — Why Unblended costs Matters:**
+- On accounts funded by AWS Credits, tracking net post-credit costs reports $0 until credits are completely exhausted.
+- Aggregating by **Unblended costs** tracks real gross burn rate immediately, firing early email warnings at **50% ()** actual and **80% ()** forecasted spend.
+{{% /notice %}}

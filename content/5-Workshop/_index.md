@@ -22,15 +22,15 @@ GitHub Actions builds releases, stores them in private S3 and triggers deploymen
 | Section | What you will do |
 | --- | --- |
 | [5.1. Workshop overview](5.1-section/) | Understand the application workflow and the roles of the services in the team's architecture diagram. |
-| [5.2. Tools and AWS prerequisites](5.2-section/) | Prepare development tools, AWS access, domain configuration and Bedrock access. |
-| [5.3. AWS architecture](5.3-section/) | Follow website traffic, AI jobs, database connections and deployment paths. |
-| [5.4. Deployment sequence](5.4-section/) | Set up networking and dependent services before deploying the application. |
-| [5.5. EC2 and PostgreSQL](5.5-section/) | Configure the ARM64 host, independent API/worker services and private database. |
-| [5.6. AI jobs with SQS and Bedrock](5.6-section/) | Track queued jobs, retries, duplicate filtering and human review. |
-| [5.7. HTTPS and access control](5.7-section/) | Configure Nginx HTTPS, Cognito sign-in and permissions for questions and exams. |
-| [5.8. CI/CD with S3 and SSM](5.8-section/) | Build versioned releases and deploy through private S3 and Systems Manager. |
-| [5.9. Testing and monitoring](5.9-section/) | Validate the exam workflow, access controls, monitoring and recovery. |
-| [5.10. Resource cleanup](5.10-section/) | Retain required backups and remove demo resources when they are no longer needed. |
+| [5.2. Prerequisites](5.2-section/) | Prepare AWS access, networking, IAM permissions and development tools. |
+| [5.3. Amazon Cognito Setup](5.3-section/) | Configure the user pool, SPA client and sign-in settings. |
+| [5.4. Amazon RDS PostgreSQL 16 Setup](5.4-section/) | Create the private PostgreSQL database and verify connectivity. |
+| [5.5. Amazon SQS & DLQ Setup](5.5-section/) | Configure the AI job queue, retries and dead-letter queue. |
+| [5.6. SSM Parameter Store Configuration](5.6-section/) | Store application configuration and secrets in Parameter Store. |
+| [5.7. CloudWatch & SNS Monitoring Setup](5.7-section/) | Configure logs, metrics, alarms and email notifications. |
+| [5.8. Cost Control with AWS Budgets ($200)](5.8-section/) | Set up the project budget and cost notifications. |
+| [5.9. IAM Roles & S3 Artifact Bucket Setup](5.9-section/) | Configure deployment roles and the private S3 release bucket. |
+| [5.10. Testing, Validation & Demo](5.10-section/) | Run infrastructure checks, test application flows and prepare the demo. |
 
 ## Expected outcome
 
@@ -39,3 +39,5 @@ A deployment that serves the frontend and API over HTTPS, processes AI jobs asyn
 **Start with [Workshop overview](5.1-section/), then follow the sections in order.**
 
 Source: [AI Exam Maker repository](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md) and [AWS deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
+
+Sections 5.2–5.10 and their screenshots are reused with permission from [the workshop by Tran Gia Bao](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).

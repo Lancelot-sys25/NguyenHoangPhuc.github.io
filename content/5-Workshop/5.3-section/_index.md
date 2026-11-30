@@ -1,34 +1,107 @@
 ---
-title: "AWS architecture"
-weight: 3
-chapter: false
-pre: "<b>5.3. </b>"
+title : "Amazon Cognito Setup"
+date : 2024-01-01
+weight : 3
+chapter : false
+pre : " <b> 5.3. </b> "
 ---
 
-## Architecture of AI Exam Maker
+In this section, we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (free up to ≤ 10,000 MAU), register a browser-based **Single-page application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE, and create 3 RBAC role groups (`admin`, `head`, `teacher`).
 
-![AI Exam Maker AWS architecture numbered 1–16, with EC2, Nginx, API, worker, private RDS, SQS, Bedrock and deployment services.](/images/architecture/ai-exam-maker-aws-numbered.png)
+---
 
-*Architecture diagram supplied by the project team. Numbers identify components; connections show request, AI and deployment paths.*
+### 1. Create User Pool & SPA Application
 
-## Request and deployment paths
+#### Step 1: Create the User Pool and SPA App Client
 
-| Path | Flow |
-| --- | --- |
-| Website | Browser accesses the application's domain over HTTPS; Nginx on EC2 serves the Next.js static export. |
-| API | Browser calls the same domain at `/api/v1/...`; Nginx forwards `/api/*` to the API on loopback port 5000. |
-| Sign-in | Cognito performs Authorization Code + PKCE sign-in; the API validates access tokens and reads internal user permissions from PostgreSQL. |
-| AI job | The API creates a job and sends its ID to SQS. The worker claims the job, calls Bedrock, validates results and saves draft questions. |
-| Data | The API and worker connect to private RDS PostgreSQL 16. The RDS security group accepts port 5432 only from the EC2 security group. |
-| Deployment | GitHub Actions assumes an IAM role through OIDC, uploads a release to private S3 and invokes SSM Run Command on EC2. |
-| Operations | Parameter Store supplies configuration; CloudWatch receives logs/metrics and sends alarm notifications through SNS. |
+1. Open **Amazon Cognito** in `ap-southeast-1` → select **User pools** → click **Create user pool**.
+2. Configure the initial application details:
+  * *Application type:* `Single-page application (SPA)` (Public client without a browser-exposed Client Secret).
+  * *Name your application (App client):* `exammaker-dev-spa`.
+  * *User pool name:* `exammaker-dev-users` (`ESSENTIALS` tier — Free Tier ≤ 10,000 MAU).
+  * *Options for sign-in identifiers:* select `Email` (case-insensitive).
 
-## Network and compute decisions
+![Create Amazon Cognito User Pool and SPA App Client]({{< relurl "images/5-workshop/5.2-Cognito/1.png" >}})
 
-Nginx, the static frontend, API and worker share one EC2 `t4g.small` ARM64 instance. RDS uses `db.t4g.micro`, Single-AZ. The DB subnet group spans private subnets in two Availability Zones while the database instance remains Single-AZ.
+#### Step 2: Disable Self-registration & Configure Return URL
 
-The application's DNS record points directly to the Elastic IP. The current deployment does not use CloudFront, ALB or NAT Gateway. S3 stores release packages rather than serving the public frontend.
+1. Under **Configure options**:
+  * *Self-registration:* **Unchecked / Disabled** (`AllowAdminCreateUserOnly = true`) — only school administrators can provision teacher accounts, preventing unauthorized public sign-ups from abusing Amazon Bedrock quotas.
+  * *Required attributes for sign-up:* select `email`.
+  * *Return URL:* enter `http://localhost:3000/auth/callback/` (matching Next.js `trailingSlash: true`).
+2. Click **Create user directory** to complete creation.
 
-Persistent application infrastructure is in Singapore. Bedrock's global inference profile can route AI processing elsewhere. The single host and Single-AZ database are choices for the demo budget and introduce availability limits.
+![Disable Self-registration and configure Return URL]({{< relurl "images/5-workshop/5.2-Cognito/1.2.png" >}})
 
-References: [project architecture](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md), [networking runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o2-vpc-security-groups.md), [Nginx configuration](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/nginx/exammaker.conf.example).
+---
+
+### 2. Configure Managed Login, PKCE & Scopes
+
+#### Step 1: Configure Callback & Sign-out URLs
+
+1. Navigate to **App clients → `exammaker-dev-spa` → Login pages tab → Edit**.
+2. Add the allowed URLs for both local development (`localhost`) and production (`app.khaothiai.xyz`):
+  * *Allowed callback URLs:*
+     - `http://localhost:3000/auth/callback/`
+     - `https://app.khaothiai.xyz/auth/callback/`
+  * *Allowed sign-out URLs:*
+     - `http://localhost:3000/`
+     - `https://app.khaothiai.xyz/`
+  * *Identity providers:* `Cognito user pool`.
+
+![Configure Allowed callback URLs and sign-out URLs]({{< relurl "images/5-workshop/5.2-Cognito/2.png" >}})
+
+#### Step 2: Configure OAuth 2.0 Grant Types, Scopes & Token TTL
+
+1. **OAuth 2.0 grant types:** Enable `Authorization code grant` only (with PKCE; keep legacy Implicit grant disabled).
+2. **OpenID Connect scopes (3 scopes):** select `Email`, `OpenID`, and `Profile`.
+3. **Token Expiration (TTL):**
+  * *Access Token:* `60 minutes`
+  * *ID Token:* `60 minutes`
+  * *Refresh Token:* `7 days`
+4. Click **Save changes**.
+
+![Configure Authorization code grant PKCE and 3 OIDC scopes]({{< relurl "images/5-workshop/5.2-Cognito/2.2.png" >}})
+
+---
+
+### 3. Create 3 User Role Groups
+
+#### Step 1: Create the First Role Group (`admin`)
+
+1. Inside the `exammaker-dev-users` User Pool, navigate to **User management → Groups → Create group**.
+2. Enter the details for the `admin` group (lowercase group names to match the OpenAPI contract):
+  * *Group name:* `admin`
+  * *Description:* `System administrators (publish, user/catalog management, fallback review)`
+  * *Precedence:* `1`
+
+![Create admin group with Precedence 1]({{< relurl "images/5-workshop/5.2-Cognito/3.png" >}})
+
+#### Step 2: Create `head`, `teacher` & Verify All 3 Groups
+
+Repeat the creation flow for the remaining two groups:
+- **Group 2 — `head`** (`Precedence = 2`): `Department heads (teacher permissions plus department review)`
+- **Group 3 — `teacher`** (`Precedence = 3`): `Teachers (generate AI questions, manage own questions and exams)`
+
+Verify that the **Groups** table displays all 3 role groups in precedence order `1 → 2 → 3`:
+
+![Verify all 3 user role groups admin, head, teacher]({{< relurl "images/5-workshop/5.2-Cognito/3.2.png" >}})
+---
+
+### 4. Verification via AWS CLI
+
+Run the following command to verify the User Pool, SPA App Client (PKCE), and all 3 RBAC groups:
+
+```bash
+# Run the project automated verification script
+./infra/cognito/verify-cognito.sh
+
+# Or inspect directly via AWS CLI
+aws cognito-idp list-user-pools --max-results 10 --region ap-southeast-1
+```
+
+{{% notice tip %}}
+**Security Pillar Design & Troubleshooting Note:**
+- Disabling **Self-registration** (AllowAdminCreateUserOnly = true) prevents external users from creating accounts and exhausting **Amazon Bedrock** quotas.
+- Callback URLs must include the trailing slash (/auth/callback/) to match Next.js 	railingSlash: true; omitting it triggers a Cognito edirect_mismatch error.
+{{% /notice %}}

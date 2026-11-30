@@ -1,31 +1,73 @@
 ---
-title: "AI jobs with SQS and Bedrock"
-weight: 6
-chapter: false
-pre: "<b>5.6. </b>"
+title : "SSM Parameter Store Configuration"
+date : 2024-01-01
+weight : 6
+chapter : false
+pre : " <b> 5.6. </b> "
 ---
 
-## Asynchronous question generation
+In this section, we centralize all **33 application parameters and operational secrets** in **AWS Systems Manager Parameter Store** on the **Standard tier ($0/month)** — eliminating hardcoded secrets in source code and avoiding plaintext `.env` files on the EC2 instance.
 
-The API returns a job instead of holding the HTTP request open while Bedrock generates questions. The frontend polls job status: `Queued`, `Running`, `Succeeded` or `Failed`.
+---
 
-1. The API checks user permissions, input and request quota, creates a database job and sends its ID to SQS.
-2. The worker claims the job with a conditional database update and maintains a lease/heartbeat.
-3. Before each model call, it checks token limits; it records token usage for generation, retries and verification.
-4. Generated output is parsed and validated. Duplicate questions are removed within the batch and against existing questions in the same subject/chapter; the job records the number dropped.
-5. Optional answer verification produces `Agree`, `Disagree` or `NotChecked` for supported question types.
-6. The worker commits draft questions and job completion in one transaction, then deletes the SQS message.
+### 1. Create Configuration Parameter
 
-Independent verification supports multiple-choice, true/false and short-answer questions. Essays require human assessment. All generated questions remain drafts until the author reviews them and a different authorized reviewer approves them.
+#### Step 1: Create Hierarchical Parameters Under `/exammaker/dev/*`
 
-## Redelivery and recovery
+1. Open **AWS Systems Manager → Parameter Store → Create parameter**.
+2. Create the sample parameter `/exammaker/dev/Bedrock/ModelId` (automatically loaded into .NET 10 `IConfiguration` at startup):
+  * *Name:* `/exammaker/dev/Bedrock/ModelId`
+  * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
+  * *Tier:* `Standard` (up to 10,000 parameters, ≤ 4 KB each, **$0**)
 
-SQS Standard can deliver messages more than once. Job claiming, attempt fencing and the unique job/question-position key prevent repeated deliveries from creating duplicate results. Heartbeats extend the job lease and message visibility.
+![Create parameter /exammaker/dev/Bedrock/ModelId on Standard Tier]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.png" >}})
 
-Retryable failures use bounded backoff. The queue has a DLQ policy, while the worker also marks permanent failures explicitly. Recovery tasks handle expired running jobs and resend queued jobs left without a successful enqueue.
+#### Step 2: Select Parameter Type (`String` / `SecureString`) & Value
 
-## Verification
+* *Type:* `String` (for sensitive values such as DB credentials, use `SecureString` encrypted with default KMS key `alias/aws/ssm` at $0 cost).
+* *Data type:* `text`
+* *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (switch seamlessly to `global.anthropic.claude-sonnet-4-6` for live demos without code changes).
+- Click **Create parameter**.
 
-Test duplicate delivery, interruption around commit, timeout, invalid model output, token exhaustion and expired leases. Use the existing fake model and PostgreSQL integration tests before consuming Bedrock credit.
+![Configure String type and Bedrock ModelId value]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/11.2.png" >}})
 
-References: [worker implementation](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs), [SQS runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/sqs.md), [worker tests](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/tests/ExamMaker.Infrastructure.Tests/Ai).
+---
+
+### 2. Verify All 33 Parameters
+
+#### Verify `My parameters` (33 Parameters Split Across 2 Namespaces)
+
+Confirm all **33 parameters** are provisioned cleanly:
+- **31 application parameters** under `/exammaker/dev/*` (RDS connection, Cognito, SQS, Bedrock, AI quotas, and rate limits).
+- **2 operational secret parameters (`SecureString`)** isolated under `/exammaker-ops/dev/*` so the EC2 runtime role cannot read administrative DB credentials.
+
+Key AI cost-guardrail parameters stored in SSM:
+* *AI Quotas (`AiQuota`):*
+  - `JobsPerUserPerDay = 10` · `MaxQuestionsPerJob = 10`
+  - `TokensPerUserPerDay = 100,000` · `SystemTokensPerDay = 500,000`
+  - `MaxNoteLength = 1,000` · `MaxAttempts = 3`
+* *Rate Limiting (`AiRateLimit`):*
+  - `PermitLimit = 5` requests / `Window = 00:01:00` (1 minute)
+
+![Verify all 33 parameters in SSM Parameter Store]({{< relurl "images/5-workshop/5.5-SSM-Parameter-Store/12.png" >}})
+---
+
+### 3. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for all 33 parameters
+./infra/ssm/verify-ssm.sh
+
+# Or count parameters under the application namespace /exammaker/dev/
+aws ssm get-parameters-by-path \
+  --path "/exammaker/dev" \
+  --recursive \
+  --region ap-southeast-1 \
+  --query 'length(Parameters)'
+```
+
+{{% notice tip %}}
+**Least Privilege Security Design:**
+- Isolating 2 administrative DB secrets under /exammaker-ops/dev/* ensures em-exammaker-ec2-role can only read /exammaker/dev/*, preventing runtime exposure of admin credentials.
+- Keeping all parameters on the **Standard tier** with default KMS key lias/aws/ssm maintains **/month** configuration management cost.
+{{% /notice %}}

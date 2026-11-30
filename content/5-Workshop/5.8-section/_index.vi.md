@@ -1,36 +1,71 @@
 ---
-title: "CI/CD với S3 và SSM"
-weight: 8
-chapter: false
-pre: "<b>5.8. </b>"
+title : "Kiểm soát Chi phí với AWS Budgets ($200)"
+date : 2024-01-01
+weight : 8
+chapter : false
+pre : " <b> 5.8. </b> "
 ---
 
-## Các pipeline GitHub Actions
+Trong phần này, chúng ta thiết lập ngân sách **AWS Budgets** (`exammaker-200usd-budget`) theo chu kỳ quý với định mức cố định **$200.00/Quý**, đo lường trên `Unblended costs` kèm **4 ngưỡng cảnh báo tự động** qua email để kiểm soát chặt chẽ chi phí toàn dự án.
 
-Repo có ba workflow: **CI**, **Deploy frontend** và **Deploy backend**. CI chạy khi tạo pull request vào `dev`, `main` và khi push vào `main`. Workflow triển khai chạy khi thay đổi phù hợp xuất hiện trên `main` hoặc khi được kích hoạt thủ công.
+---
 
-CI gồm quét secret bằng gitleaks, kiểm định dạng/build/test .NET với PostgreSQL 16 và kiểm tra/build/test frontend. Test worker dùng fake model để kiểm tra dữ liệu và hàng đợi mà không gọi Bedrock thật.
+### 1. Khởi tạo Cost Budget $200.00/Quý
 
-## Triển khai frontend
+#### Bước 1: Chọn loại ngân sách Cost Budget nâng cao
 
-1. Build Next.js static export vào `frontend/out`.
-2. Đóng gói release có phiên bản và checksum SHA-256.
-3. Nhận quyền IAM frontend qua GitHub OIDC rồi tải lên S3 private.
-4. Gọi SSM Run Command để EC2 tải và kiểm tra gói.
-5. Giải nén vào `/var/www/exammaker-frontend/releases/<release-id>`, chuyển `current`, kiểm tra/reload Nginx và kiểm tra asset.
+1. Mở **AWS Billing and Cost Management → Budgets → Create budget**.
+2. Chọn `Customize (advanced)` → `Cost budget - Recommended`.
 
-Script frontend giữ tối đa năm release và khôi phục symlink trước đó khi kiểm tra triển khai thất bại. Quy trình không cần bước invalidate CloudFront.
+![Chọn Customize advanced và Cost budget]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.png" >}})
 
-## Triển khai backend
+#### Bước 2: Thiết lập tên ngân sách & Định mức $200.00/Quý
 
-Publish API và Worker dạng self-contained `linux-arm64`, kèm EF Core migration bundle. Tải release/checksum lên S3 rồi triển khai qua SSM.
+* *Budget name:* `exammaker-200usd-budget`
+* *Period:* `Quarterly` (Theo quý)
+* *Budget renewal type:* `Recurring budget`
+* *Budgeting method:* `Fixed`
+* *Budgeted amount:* `$200.00`
 
-Chạy migration trước khi đổi symlink backend. Khởi động lại hai systemd service và kiểm tra API health cùng trạng thái service. Health check thất bại sẽ kích hoạt rollback code. Workflow thủ công có tùy chọn chụp RDS snapshot trước migration.
+![Thiết lập tên exammaker-200usd-budget và định mức $200.00/Quý]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.2.png" >}})
 
-Rollback binary ứng dụng không đảo ngược migration database; vẫn cần schema tương thích và kế hoạch khôi phục dữ liệu.
+#### Bước 3: Phạm vi toàn bộ dịch vụ & Tổng hợp theo `Unblended costs`
 
-## Kiểm tra release
+* *Budget scope:* `All AWS services (Recommended)`
+* *Aggregate costs by:* `Unblended costs` (đo lường trực tiếp trên chi phí gốc phát sinh trước khi trừ AWS Credit để theo dõi chính xác tốc độ tiêu thụ thực tế).
 
-Đối chiếu commit nguồn, checksum artifact, kết quả SSM, release đang hoạt động và hành vi frontend/API. Giới hạn IAM trust theo repo và nhánh dự kiến; dùng role triển khai frontend/backend riêng.
+![Chọn phạm vi All AWS services và Unblended costs]({{< relurl "images/5-workshop/5.7-AWS-Budgets/16.3.png" >}})
 
-Tham khảo: [workflow CI](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/.github/workflows/ci.yml), [pipeline frontend](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md), [triển khai và rollback backend](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/cd-backend.md).
+---
+
+### 2. Cấu hình 4 Ngưỡng Cảnh báo Ngân sách
+
+#### Thiết lập & Xác nhận 4 Ngưỡng Cảnh báo (`Alert thresholds`)
+
+Gắn **4 ngưỡng cảnh báo tự động gửi email** cho đội vận hành để phát hiện sớm mọi dấu hiệu tăng chi phí bất thường:
+
+1. **Actual cost > `50%`** (`$100.00`) — trạng thái `Not exceeded`
+2. **Actual cost > `80%`** (`$160.00`) — trạng thái `Not exceeded`
+3. **Actual cost > `100%`** (`$200.00`) — trạng thái `Not exceeded`
+4. **Forecasted cost > `80%`** (`$160.00`) — trạng thái `Not exceeded`
+
+![Xác nhận 4 ngưỡng cảnh báo trên exammaker-200usd-budget ở trạng thái Not exceeded]({{< relurl "images/5-workshop/5.7-AWS-Budgets/17.png" >}})
+---
+
+### 3. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động cho AWS Budgets /Quý
+./infra/budgets/verify-budgets.sh
+
+# Hoặc kiểm tra thông tin Budget trực tiếp qua AWS CLI
+aws budgets describe-budget \
+  --account-id <YOUR_AWS_ACCOUNT_ID> \
+  --budget-name exammaker-200usd-budget
+```
+
+{{% notice tip %}}
+**Lưu ý FinOps — Tại sao bắt buộc chọn Unblended costs?**
+- Khi tài khoản có sẵn AWS Credit, nếu lọc theo chi phí đã trừ Credit (Net Amortized / After Credits), bảng Budgets sẽ luôn báo $0 cho đến khi cạn sạch Credit.
+- Chọn **Unblended costs** giúp đo lường trực tiếp chi phí gốc phát sinh theo thời gian thực, kích hoạt cảnh báo sớm ngay từ mốc **50% ()** và **Forecasted 80% ()**.
+{{% /notice %}}

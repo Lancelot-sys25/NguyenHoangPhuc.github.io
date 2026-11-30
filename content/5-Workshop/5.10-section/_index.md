@@ -1,32 +1,72 @@
 ---
-title: "Resource cleanup"
-weight: 10
-chapter: false
-pre: "<b>5.10. </b>"
+title : "Testing, Validation & Demo"
+date : 2024-01-01
+weight : 10
+chapter : false
+pre : " <b> 5.10. </b> "
 ---
 
-## Close the demo environment
+This section documents the automated CLI validation suite across all provisioned AWS services (`5.3` through `5.9`), end-to-end functional & failure testing via **CloudWatch Logs / Metrics / Alarms**, key **Troubleshooting** lessons, and **Live Demo** verification.
 
-This checklist is for the end of the project demo. Retain the backups and evidence the team needs before removing resources.
+---
 
-| Order | Action |
-| --- | --- |
-| 1. Preserve evidence | Save the release IDs, demo results, selected logs and required exam exports. |
-| 2. Stop activity | Stop new AI generation and deployment runs; check active jobs, SQS messages and the DLQ. |
-| 3. Protect data | Keep the agreed final database snapshot and verify its retention/restore requirements. |
-| 4. Retire compute | Remove the demo EC2 instance when no longer needed; inspect detached EBS volumes and release unused Elastic IPs. |
-| 5. Retire storage and data services | Remove the demo RDS instance and unneeded backups; clean S3 release objects and versions according to the team's retention decision. |
-| 6. Retire integrations | Remove unused queues, Cognito resources, configuration parameters, IAM roles and monitoring resources after checking dependencies. |
-| 7. Verify costs | Review the resource inventory and subsequent billing updates for remaining charges. |
+### 1. Automated Infrastructure Verification via CLI
 
-## Resources to check
+Run the 7 automated verification scripts from the repository root (or AWS CloudShell) to verify that **Cognito, RDS, SQS, SSM, CloudWatch, Budgets, and IAM/S3 CD** all report **`PASSED`**:
 
-The current architecture uses EC2, EBS, Elastic IP, RDS, S3, SQS/DLQ, Cognito, Parameter Store, IAM, CloudWatch and SNS. Check any custom KMS keys or earlier experiments separately. CloudFront, ALB and NAT Gateway are not part of the current design; remove leftovers only if they exist and belong to this project.
+```bash
+./infra/cognito/verify-cognito.sh && \
+./infra/rds/verify-rds.sh && \
+./infra/sqs/verify-sqs.sh && \
+./infra/ssm/verify-ssm.sh && \
+./infra/cloudwatch/verify-cloudwatch.sh && \
+./infra/budgets/verify-budgets.sh && \
+./infra/deploy/verify-backend-cd.sh
+```
 
-Stopping an instance is temporary. RDS can restart automatically after seven days stopped; storage, snapshots and public IPv4 can continue to incur charges. Removing application code alone does not remove AWS resources.
+---
 
-## Completion record
+### 2. End-to-End Functional Testing & Observability Validation
 
-Record which resources were retained or removed, the date and the backup decision. Verify that shared resources remain available to other projects and retain evidence without exposing secrets.
+#### A. Authentication & RBAC Enforcement (Cognito → API)
+1. Open `https://app.khaothiai.xyz/` and sign in with a `teacher` account through Cognito Managed Login (PKCE).
+2. Validate API health and unauthorized request rejection:
 
-References: [AWS cleanup guidance](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md), [budget controls](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/budgets.md), [RDS runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/rds.md).
+```bash
+# Check Backend API health endpoint
+curl -i https://app.khaothiai.xyz/api/health
+
+# Verify unauthenticated request is rejected (expected HTTP 401 Unauthorized)
+curl -i https://app.khaothiai.xyz/api/exams
+```
+
+#### B. Asynchronous AI Generation & Failure Scenarios
+1. **Happy Path:** A teacher submits a request to generate 5 multiple-choice questions → API responds immediately with `202 Accepted` → job enters **`exammaker-dev-ai-jobs`** → background Worker polls via Long Polling (`20s`), invokes **Amazon Bedrock**, and persists generated items to **`exammaker-dev-pg`** (`exammaker`).
+2. **Error & Quota Scenarios:**
+   - Exceeding **`5 requests/minute`** (`AiRateLimit`): Backend returns **`429 Too Many Requests`** to protect Bedrock quotas.
+   - If a job fails **`3` consecutive times**, SQS Redrive Policy isolates the message in **`exammaker-dev-ai-jobs-dlq`** and CloudWatch Alarm **`exammaker-dev-sqs-dlq-depth`** sends an email alert via SNS Topic **`exammaker-dev-alerts`**.
+3. **CloudWatch Logs & Metrics Verification:**
+   - Inspect **CloudWatch → Log groups → `/exammaker/dev/app`** to confirm structured JSON telemetry from API and Worker.
+   - Verify **CloudWatch → Alarms** shows all **10/10 alarms** in green **`OK`** state.
+
+---
+
+### 3. Live Product Verification (Live Demo & Video)
+
+* *Live Production / Demo URL:* [https://app.khaothiai.xyz/](https://app.khaothiai.xyz/)
+* *Demo Walkthrough Video:* *(Attach the team's YouTube / Google Drive End-to-End walkthrough video link before submitting to FCAJ Portal)*
+
+{{% notice warning %}}
+**FCAJ Submission Reminder:** Ensure the Live Demo URL is active or attach a full end-to-end demo video (Cognito login → async AI question generation via SQS/Bedrock → CloudWatch logs/alarms verification) prior to final review.
+{{% /notice %}}
+
+---
+
+### 4. Troubleshooting & Lessons Learned
+
+| Issue Encountered | Root Cause | Resolution Applied |
+| :--- | :--- | :--- |
+| **`redirect_mismatch` during Cognito SPA login** | Next.js Static Export enforces `trailingSlash: true`, while initial Cognito Callback URLs omitted the trailing `/`. | Standardized all Callback URLs to `.../auth/callback/` on App Client `exammaker-dev-spa`. |
+| **HTTP timeouts on synchronous AI generation** | Direct Amazon Bedrock calls take 15–45 seconds, blocking API threads and timing out browser requests. | Decoupled via **Amazon SQS** (`Visibility timeout = 300s`, `Long Polling = 20s`) + **DLQ** (`maxReceiveCount = 3`). |
+| **AWS Budgets showing `$0` despite active usage** | Filtering net post-credit costs masked real burn rate until AWS Credits ran out. | Switched aggregation to **`Unblended costs`** with 4 email alert thresholds (`50%`, `80%`, `100%`, `Forecasted 80%`). |
+| **Risk of exposed DB secrets & SSH keys on EC2** | Traditional SSH keys and local `.env` files increase credential leakage surface. | Adopted **SSM Session Manager** (port 22 closed), **GitHub OIDC**, and isolated `/exammaker-ops/dev/*` in SSM Parameter Store. |

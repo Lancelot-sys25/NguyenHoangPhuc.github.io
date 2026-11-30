@@ -22,15 +22,15 @@ GitHub Actions build release, lưu trên S3 private và triển khai qua Systems
 | Phần | Nội dung thực hành |
 | --- | --- |
 | [5.1. Tổng quan workshop](5.1-section/) | Hiểu luồng nghiệp vụ và vai trò các dịch vụ trên sơ đồ kiến trúc của nhóm. |
-| [5.2. Công cụ và điều kiện AWS](5.2-section/) | Chuẩn bị công cụ phát triển, quyền AWS, tên miền và quyền gọi Bedrock. |
-| [5.3. Kiến trúc AWS](5.3-section/) | Theo dõi luồng truy cập web, job AI, kết nối dữ liệu và triển khai. |
-| [5.4. Trình tự triển khai](5.4-section/) | Dựng mạng và các dịch vụ phụ thuộc trước khi đưa ứng dụng lên EC2. |
-| [5.5. EC2 và PostgreSQL](5.5-section/) | Cấu hình máy chủ ARM64, dịch vụ API/worker riêng và cơ sở dữ liệu private. |
-| [5.6. Xử lý AI với SQS và Bedrock](5.6-section/) | Theo dõi hàng đợi, retry, lọc trùng và rà soát nội dung bởi giáo viên. |
-| [5.7. HTTPS và phân quyền](5.7-section/) | Thiết lập HTTPS qua Nginx, đăng nhập Cognito và quyền xem/duyệt nội dung. |
-| [5.8. CI/CD với S3 và SSM](5.8-section/) | Build release có phiên bản và triển khai qua S3 private cùng Systems Manager. |
-| [5.9. Kiểm thử và giám sát](5.9-section/) | Kiểm tra nghiệp vụ đề thi, phân quyền, cảnh báo và khả năng khôi phục. |
-| [5.10. Dọn dẹp tài nguyên](5.10-section/) | Giữ các bản sao lưu cần thiết và dọn tài nguyên sau khi kết thúc demo. |
+| [5.2. Điều kiện tiên quyết](5.2-section/) | Chuẩn bị tài khoản AWS, mạng, quyền IAM và công cụ phát triển. |
+| [5.3. Thiết lập Amazon Cognito](5.3-section/) | Cấu hình user pool, SPA client và thiết lập đăng nhập. |
+| [5.4. Thiết lập Amazon RDS PostgreSQL 16](5.4-section/) | Tạo cơ sở dữ liệu PostgreSQL private và kiểm tra kết nối. |
+| [5.5. Thiết lập Hàng đợi Amazon SQS & DLQ](5.5-section/) | Cấu hình hàng đợi job AI, retry và dead-letter queue. |
+| [5.6. Quản trị Cấu hình SSM Parameter Store](5.6-section/) | Lưu cấu hình ứng dụng và secret trong Parameter Store. |
+| [5.7. Thiết lập Giám sát CloudWatch & SNS](5.7-section/) | Cấu hình log, metric, cảnh báo và thông báo qua email. |
+| [5.8. Kiểm soát Chi phí với AWS Budgets ($200)](5.8-section/) | Thiết lập ngân sách dự án và thông báo chi phí. |
+| [5.9. Thiết lập IAM Roles & S3 Artifact Bucket](5.9-section/) | Cấu hình quyền triển khai và bucket S3 private lưu release. |
+| [5.10. Kiểm thử, Đo lường & Demo](5.10-section/) | Kiểm tra hạ tầng, kiểm thử luồng ứng dụng và chuẩn bị demo. |
 
 ## Kết quả hướng tới
 
@@ -39,3 +39,5 @@ Môi trường phục vụ frontend và API qua HTTPS, xử lý job AI bất đ�
 **Bắt đầu từ [Tổng quan workshop](5.1-section/), sau đó thực hiện lần lượt các phần.**
 
 Nguồn: [Repository AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md) và [runbook triển khai AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
+
+Các mục 5.2–5.10 và hình ảnh được sử dụng lại với sự cho phép từ [Workshop của Trần Gia Bảo](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).

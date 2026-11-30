@@ -1,34 +1,55 @@
 ---
-title: "Tools and AWS prerequisites"
-weight: 2
-chapter: false
-pre: "<b>5.2. </b>"
+title : "Prerequisites"
+date : 2024-01-01
+weight : 2
+chapter : false
+pre : " <b> 5.2. </b> "
 ---
 
-## Prepare the environment
+Before provisioning each AWS service in sections `5.3` → `5.9`, verify that the following account, baseline networking, IAM permission, and tooling prerequisites are in place.
 
-The project uses Node.js 22, the .NET SDK pinned in `backend/global.json`, PostgreSQL 16 and AWS CLI v2. Use Git for source control and Docker or a dedicated local PostgreSQL instance for database integration tests. The frontend is a static export; no Node.js server is required on EC2.
+---
 
-| Area | Requirement |
-| --- | --- |
-| AWS | Access to the project's resources in `ap-southeast-1`, with permissions appropriate to the setup or verification task. |
-| Compute | Amazon Linux 2023 ARM64 on EC2 `t4g.small`, Elastic IP and a 30 GB gp3 root volume. |
-| Database | RDS PostgreSQL 16, `db.t4g.micro`, Single-AZ and private access. |
-| Domain | A hostname pointing to the EC2 Elastic IP; Nginx and Let's Encrypt provide HTTPS. |
-| AI | Access to the configured Bedrock inference profile, an SQS queue and DLQ, and application quota settings. |
-| Identity | Cognito user pool and app client, with `teacher`, `head` and `admin` roles and self-registration disabled. |
-| Delivery | Private S3 release storage, GitHub OIDC deployment roles and an EC2 instance role. |
+### 1. AWS Account, Region & IAM Permissions
 
-## Prepare application configuration
+* *AWS Account:* Active AWS account with dedicated project budget tracking (**`$200.00/Quarterly`** ceiling).
+* *Target AWS Region:* `ap-southeast-1` (Asia Pacific — Singapore) for lowest latency to users in Vietnam.
+* *Deployment Permissions:* IAM User/Role with permissions across Cognito, RDS, SQS, SSM, CloudWatch, SNS, Budgets, IAM, S3, EC2, and Bedrock. **Never use the AWS Root Account** for daily operations.
+* *Amazon Bedrock Model Access:* Enabled access to the 2 inference profiles on **Amazon Bedrock**:
+  * `global.anthropic.claude-haiku-4-5-20251001-v1:0` (cost-effective dev/test model)
+  * `global.anthropic.claude-sonnet-4-6` (high-accuracy live demo model)
 
-Use the repository's `docs/api/openapi.yaml` and migrations as the shared API and database contracts. Keep local configuration in environment variables or developer secrets. The EC2 services load runtime settings from Parameter Store; configure the intended environment prefix before starting them.
+---
 
-Cognito accounts must also map to active application users. Follow the controlled administrator bootstrap procedure before creating teacher or department-head accounts.
+### 2. Baseline VPC & Compute Infrastructure
 
-## Before continuing
+Ensure the foundational network resources exist in **`ap-southeast-1`**:
+* *VPC:* `aem-demo-vpc` with CIDR `10.20.0.0/16` (3 Subnets across 3 AZs, **0 NAT Gateways**, **0 Load Balancers**).
+* *Private Subnets (for RDS):*
+  * `aem-private-a` (`ap-southeast-1b`, CIDR `10.20.11.0/24`)
+  * `aem-private-b` (`ap-southeast-1c`, CIDR `10.20.12.0/24`)
+* *Security Groups:*
+  * `aem-rds-sg`: allows inbound TCP `5432` strictly from the backend EC2 Security Group.
+  * EC2 Security Group: allows HTTP/HTTPS (80/443) only, **SSH port 22 closed** (managed via SSM Session Manager).
+* *Compute:* Instance **`aem-exammaker-ec2`** (`t4g.small`, ARM64, `30 GiB gp3` root volume) associated with Elastic IP **`aem-exammaker-eip`** (`13.251.22.203`).
 
-Confirm the domain, AWS region, Bedrock profile, IAM roles, database access and quota settings. The Bedrock global inference profile can process prompts outside Singapore; use synthetic question content and omit personal information from generation notes.
+---
 
-The USD 200 credit covers development and demonstration. Include compute, storage, public IPv4, AI tokens and a reserve in the estimate.
+### 3. CLI & Local Development Tooling
 
-References: [AWS setup runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md), [local AWS CLI access](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/aws-local-cli.md), [Cognito authentication](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a3-auth.md).
+Install and verify the following tools locally (or use AWS CloudShell):
+
+```bash
+# Verify AWS CLI v2 and active AWS identity
+aws --version
+aws sts get-caller-identity
+
+# Verify Git, .NET 10 SDK (Backend), and Node.js (Next.js Frontend)
+git --version
+dotnet --version
+node -v
+```
+
+{{% notice info %}}
+**Default AWS CLI Profile:** Configure `aws configure` (or `aws login` / SSO) with default region `ap-southeast-1` and output format `json` before running the automated verification scripts `./infra/*/verify-*.sh`.
+{{% /notice %}}

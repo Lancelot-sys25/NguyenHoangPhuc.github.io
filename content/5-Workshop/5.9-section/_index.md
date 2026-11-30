@@ -1,46 +1,67 @@
 ---
-title: "Testing and monitoring"
-weight: 9
-chapter: false
-pre: "<b>5.9. </b>"
+title : "IAM Roles & S3 Artifact Bucket Setup"
+date : 2024-01-01
+weight : 9
+chapter : false
+pre : " <b> 5.9. </b> "
 ---
 
-## Verify the application workflow
+In this section, we establish a keyless, SSH-free security foundation for operations and CI/CD: **3 IAM Roles** (`aem-*`) enforcing **Least Privilege / GitHub OIDC** and a **private S3 Artifact Bucket** (`aem-dev-backend-artifacts-9d07a0f131`) with a 30-day automatic expiration lifecycle rule.
 
-Run the following scenario with demo accounts:
+---
 
-1. A teacher signs in and requests AI questions.
-2. The job completes and generated questions appear as drafts.
-3. The teacher reviews, edits and submits questions.
-4. Another authorized reviewer approves them.
-5. The teacher submits an exam version containing approved questions; submission captures a snapshot.
-6. A reviewer approves the version and an administrator publishes it.
-7. Users with the required permissions export the student sheet and answer key separately.
+### 1. Configure 3 IAM Roles & Permissions Policies
 
-Also test denied self-review, private content access, inactive accounts, unapproved source questions and answer-key leakage. Worker cases include duplicate messages, interruption, retry and quota exhaustion.
+#### Configure 3 Keyless IAM Roles (`aem-*` — 3 matches)
 
-## Automated checks
+Open **AWS IAM → Roles** and filter by prefix `aem-` to verify all **3 project IAM Roles**:
 
-From the project repository root:
+1. `aem-exammaker-ec2-role` *(Trusted entity: `AWS Service: ec2`)*:
+   - Attaches `AmazonSSMManagedInstanceCore` for SSH-free administration via **SSM Session Manager** (port 22 remains closed).
+   - Scoped inline Least Privilege policies granting access strictly to Amazon SQS (`exammaker-dev-ai-jobs`), 2 Amazon Bedrock models (`Claude Haiku 4.5` & `Claude Sonnet 4.6`), Cognito, read-only SSM Parameter Store under `/exammaker/dev/*`, and S3 Artifact Bucket downloads.
+2. `aem-github-backend-deploy-role` *(Trusted entity: `OIDC token.actions.githubusercontent.com`)*:
+   - Trust Policy locked to the `main` branch of the GitHub repository to upload backend artifacts to S3 and trigger deployments via **SSM Run Command**.
+3. `aem-github-frontend-deploy-role` *(Trusted entity: `OIDC token.actions.githubusercontent.com`)*:
+   - Trust Policy locked to the `main` branch to sync the Next.js Static Export to the Frontend S3 Bucket and trigger CloudFront invalidations.
 
-```powershell
-dotnet test backend/ExamMaker.slnx -c Release -m:1
+![Verify all 3 aem-* IAM Roles in AWS IAM]({{< relurl "images/5-workshop/5.8-IAM-And-S3-CD/18.png" >}})
+
+---
+
+### 2. Create Private S3 Artifact Bucket
+
+#### Step 1: Create the Backend Release Artifact S3 Bucket
+
+1. Open **Amazon S3 → Create bucket**.
+2. Configure the bucket identity:
+  * *AWS Region:* `Asia Pacific (Singapore) ap-southeast-1`
+  * *Bucket type:* `General purpose` · **Namespace:** `Global namespace`
+  * *Bucket name:* `aem-dev-backend-artifacts-9d07a0f131`
+
+![Create S3 bucket aem-dev-backend-artifacts-9d07a0f131 in ap-southeast-1]({{< relurl "images/5-workshop/5.8-IAM-And-S3-CD/19.png" >}})
+
+#### Step 2: Enforce Block All Public Access, SSE-S3 & 30-Day Lifecycle
+
+* *Object Ownership:* `ACLs disabled (recommended)` (`Bucket owner enforced`).
+* *Block Public Access:* enforce `Block all public access = Enabled` (100% private).
+* *Default encryption:* `SSE-S3 (AES-256)` (**$0**).
+* *Lifecycle rule:* automatically expire old build artifacts after `30 days` to avoid unnecessary storage accumulation.
+
+![Configure ACLs disabled, Block all public access, and SSE-S3]({{< relurl "images/5-workshop/5.8-IAM-And-S3-CD/19.2.png" >}})
+---
+
+### 3. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for 3 IAM Roles & S3 Artifact Bucket
+./infra/deploy/verify-backend-cd.sh
+
+# Or list all project IAM Roles with prefix aem-
+aws iam list-roles --query 'Roles[?starts_with(RoleName, em-)].RoleName'
 ```
 
-Database integration tests need `A2_TEST_PG_ADMIN` pointing to a disposable PostgreSQL server with permission to create test databases. CI supplies PostgreSQL 16. For local credentials and frontend commands, follow the project setup docs and CI workflow.
-
-## Monitoring and recovery
-
-| Signal | Check |
-| --- | --- |
-| API | 5xx responses, application logs and latency during the demo. |
-| Worker and SQS | Heartbeat, expired leases, queue age and DLQ depth. |
-| EC2/EBS | CPU pressure, service state and stalled I/O. |
-| RDS | Free storage, connections, backups and a restore drill. |
-| Delivery | Source/release ID, workflow outcome and rollback behavior. |
-
-The CloudWatch runbook provides setup/verification scripts, seven-day log retention and SNS alarm notifications. Confirm subscriptions and test alarms with known events. Run the RDS restore drill using its runbook and record the outcome.
-
-The USD 200 budget estimate includes a reserve. Budgets notifications complement application request/token quotas; they do not stop spend automatically. Report observed test and deployment results with dates rather than inferring them from code.
-
-References: [CI checks](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/.github/workflows/ci.yml), [CloudWatch](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/runbooks/cloudwatch.md), [RDS restore drill](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/infra/rds/restore-drill.sh).
+{{% notice tip %}}
+**Zero Long-Lived Credentials & No Open SSH Port 22:**
+- Server administration runs exclusively over **SSM Session Manager** (AmazonSSMManagedInstanceCore), keeping port 22 closed.
+- GitHub Actions CI/CD authenticates via **OIDC Federation** scoped strictly to the main branch, completely eliminating static AWS Access Keys.
+{{% /notice %}}
