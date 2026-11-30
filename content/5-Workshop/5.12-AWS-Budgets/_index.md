@@ -1,6 +1,5 @@
 ---
 title : "Cost Control with AWS Budgets ($200/Quarter)"
-date : 2024-01-01
 weight : 12
 chapter : false
 pre : " <b> 5.12. </b> "
@@ -71,5 +70,7 @@ aws budgets describe-budget \
 {{% notice tip %}}
 **FinOps Note — Why `Unblended costs` Matters:**
 - On accounts funded by AWS Credits, tracking net post-credit costs reports `\$0` until credits are completely exhausted.
-- Aggregating by **`Unblended costs`** tracks real gross burn rate immediately, firing early email warnings at **50% (\$100.00)** actual and **80% (\$160.00)** forecasted spend.
+- Aggregating by **`Unblended costs`** tracks consumption before excluded credits, subject to billing delay, firing early email warnings at **50% (\$100.00)** actual and **80% (\$160.00)** forecasted spend.
 {{% /notice %}}
+
+**Budget scope:** the USD 200 development/demo credit does not renew when the recurring budget starts a new quarter. Check that the budget period covers the project window; two months can span two calendar quarters. Set `CostTypes.IncludeCredit=false` and `IncludeRefund=false` as in `infra/budgets/setup-budgets.sh`, rather than relying only on the `Unblended costs` label. Billing and forecasts have delay. The budget sends alerts, not an automatic service shutdown; API/worker quotas and token ceilings remain necessary.

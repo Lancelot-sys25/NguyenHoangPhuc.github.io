@@ -1,6 +1,5 @@
 ---
 title : "Quản trị Cấu hình Tập trung với SSM Parameter Store"
-date : 2024-01-01
 weight : 8
 chapter : false
 pre : " <b> 5.8. </b> "
@@ -8,7 +7,7 @@ aliases:
   - "/vi/5-workshop/5.8-section/"
 ---
 
-Sau khi đã khởi tạo xong **S3 Buckets (`5.4`)**, **RDS PostgreSQL 16 (`5.5`)**, **SQS & DLQ (`5.6`)** và **Amazon Cognito (`5.7`)**, trong phần này chúng ta gom toàn bộ các thông số kết nối, URL, định danh và thông tin bí mật của các dịch vụ trên vào **AWS Systems Manager Parameter Store** ở phân tầng **Standard (\$0/tháng)** theo [`docs/runbooks/parameter-store.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/runbooks/parameter-store.md) — cam kết không hardcode secret trong mã nguồn và không lưu file `.env` chứa mật khẩu trên máy chủ EC2.
+Sau khi đã khởi tạo xong **S3 Buckets (`5.4`)**, **RDS PostgreSQL 16 (`5.5`)**, **SQS & DLQ (`5.6`)** và **Amazon Cognito (`5.7`)**, trong phần này chúng ta gom toàn bộ các thông số kết nối, URL, định danh và thông tin bí mật của các dịch vụ trên vào **AWS Systems Manager Parameter Store** ở phân tầng **Standard (\$0/tháng)** theo [`docs/runbooks/parameter-store.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/parameter-store.md) — cam kết không hardcode secret trong mã nguồn và không lưu file `.env` chứa mật khẩu trên máy chủ EC2.
 
 {{% notice info %}}
 **Tại sao bước `5.8` đặt sau `5.4 → 5.7` và đứng trước `5.9 (EC2)`?**
@@ -26,7 +25,7 @@ Hệ thống Parameter Store cần lưu chính xác **Endpoint & mật khẩu c�
 
 #### Bước 1: Tạo tham số cấu hình mẫu `/exammaker/dev/Bedrock/ModelId`
 
-1. Mở **AWS Systems Manager → Application Management → Parameter Store → Create parameter** (hoặc chạy script tự động [`./infra/ssm/setup-ssm.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/ssm/setup-ssm.sh)).
+1. Mở **AWS Systems Manager → Application Management → Parameter Store → Create parameter** (hoặc chạy script tự động [`./infra/ssm/setup-ssm.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/ssm/setup-ssm.sh)).
 2. Cấu hình tham số `/exammaker/dev/Bedrock/ModelId` (ánh xạ tự động thành khóa `Bedrock:ModelId` trong .NET 10 `IConfiguration`):
   * *Name:* `/exammaker/dev/Bedrock/ModelId`
   * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
@@ -98,3 +97,5 @@ aws ssm get-parameters-by-path \
 - Tách riêng nhánh `/exammaker-ops/dev/*` giúp `aem-exammaker-ec2-role` chỉ được phép gọi `GetParametersByPath` trên `/exammaker/dev/*`.
 - Toàn bộ **33 tham số** (`31` dưới `/exammaker/dev/*` + `2` dưới `/exammaker-ops/dev/*`) đều ở phân tầng **Standard** và mã hóa `SecureString` bằng khóa AWS-managed `alias/aws/ssm`, giữ chi phí quản trị cấu hình ở mức **\$0/tháng**.
 {{% /notice %}}
+
+**Mốc đối chiếu:** danh sách chuẩn tại revision này gồm **33 tham số: 31 application + 2 ops**, với **30 String và 3 SecureString** tính trên cả hai prefix. `Bedrock/ModelId` là String; connection string chứa mật khẩu và hai ops secret là SecureString. `Origin/VerifySecret` là key còn giữ để tương thích script cũ, không có nghĩa CloudFront đang hoạt động. Khi đổi SSM, restart tiến trình API/worker cần nạp lại cấu hình; không giả định tự reload. Số lượng key trong ảnh là bằng chứng tại thời điểm chụp, không thay thế kiểm tra tên/kiểu/giá trị.

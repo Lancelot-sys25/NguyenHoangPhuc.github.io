@@ -1,6 +1,5 @@
 ---
 title : "Thiết lập Hàng đợi Amazon SQS & Dead-Letter Queue"
-date : 2024-01-01
 weight : 6
 chapter : false
 pre : " <b> 5.6. </b> "
@@ -42,11 +41,11 @@ Do hàng đợi chính cần tham chiếu đến ARN của DLQ trong cấu hình
 2. Thiết lập cấu hình tối ưu cho tiến trình `.NET 10 Worker` gọi Amazon Bedrock:
   * *Type:* `Standard`
   * *Name:* `exammaker-dev-ai-jobs`
-  * *Visibility timeout:* `300` Seconds (5 phút) — lớn hơn thời gian xử lý tối đa của Worker để SQS không giao trùng cùng một job cho tiến trình khác.
+  * *Visibility timeout:* `300` giây ban đầu; heartbeat gia hạn lease trong DB và visibility trên SQS.
   * *Message retention period:* `4` Days (`345,600` giây)
   * *Delivery delay:* `0` Seconds
   * *Maximum message size:* `256` KiB
-  * *Receive message wait time (Long Polling):* `20` Seconds — giảm ~99% số lượng empty receive requests, nằm trọn trong hạn mức 1 triệu request miễn phí/tháng.
+  * *Receive message wait time (Long Polling):* `20` giây; giảm receive rỗng tùy tải thực tế.
   * *Encryption:* `Amazon SQS key (SSE-SQS)` (**\$0**).
   * *Dead-letter queue (Redrive policy):* `Enabled` → chọn `exammaker-dev-ai-jobs-dlq` với **Maximum receives = `3`**.
 3. Bấm **Create queue** và ghi lại **Queue URL** để nạp vào SSM Parameter Store ở Mục 5.8.
@@ -77,6 +76,8 @@ aws sqs list-queues --queue-name-prefix exammaker-dev --region ap-southeast-1
 
 {{% notice tip %}}
 **Độ tin cậy & Tối ưu Chi phí (Reliability & Cost Pillars):**
-- **Visibility timeout = 300s** đảm bảo lớn hơn thời gian Worker gọi Amazon Bedrock (15–45 giây), ngăn SQS giao trùng cùng một job cho nhiều tiến trình.
-- **Long Polling (`ReceiveMessageWaitTimeSeconds = 20`)** giảm ~99% số lượng empty polling requests, giúp toàn bộ lưu lượng SQS nằm trọn trong hạn mức **1 triệu request miễn phí/tháng (\$0)**.
+- Visibility ban đầu không bảo đảm xử lý đúng một lần. Worker dùng claim, fencing theo attempt, lease và heartbeat để xử lý tình huống giao lại.
+- Long polling giảm yêu cầu rỗng; chi phí phụ thuộc lưu lượng và quyền lợi tài khoản.
 {{% /notice %}}
+
+Job gặp lỗi vĩnh viễn hoặc hết lượt thử có thể được ghi `Failed` rồi xóa message sau khi cập nhật DB thành công. DLQ chỉ nhận message tiếp tục bị giao lại mà chưa được xử lý/xóa theo redrive policy, không phải mọi job lỗi ba lần. Ví dụ console trong Workshop chọn **256 KiB (`262144` bytes)**; cần kiểm tra `MaximumMessageSize` thực tế vì script setup hiện không gán thuộc tính này. Tham số console không phải thời gian chạy tối đa của worker.

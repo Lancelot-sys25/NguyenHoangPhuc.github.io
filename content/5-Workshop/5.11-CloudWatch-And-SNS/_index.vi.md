@@ -1,6 +1,5 @@
 ---
 title : "Thiết lập Cảnh báo Amazon SNS & Giám sát CloudWatch"
-date : 2024-01-01
 weight : 11
 chapter : false
 pre : " <b> 5.11. </b> "
@@ -8,7 +7,7 @@ aliases:
   - "/vi/5-workshop/5.11-section/"
 ---
 
-Sau khi các tài nguyên hạ tầng (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) và ứng dụng (**API & Worker `5.10`**) đã đi vào hoạt động, trong phần này chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động theo [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/runbooks/cloudwatch.md) (dự trù **\$1.50/tháng** hay **\$3.00/2 tháng** trong bảng dự toán `context.md` §6 cho log, metric và alarm): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters khớp định dạng log **Serilog**, và đúng **10/10 Standard CloudWatch Alarms**.
+Sau khi các tài nguyên hạ tầng (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) và ứng dụng (**API & Worker `5.10`**) đã đi vào hoạt động, trong phần này chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động theo [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/cloudwatch.md) (dự trù **\$1.50/tháng** hay **\$3.00/2 tháng** trong bảng dự toán `context.md` §6 cho log, metric và alarm): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters khớp định dạng log **Serilog**, và đúng **10/10 Standard CloudWatch Alarms**.
 
 {{% notice info %}}
 **Tại sao bước `5.11` đặt sau `5.4 (IAM)`, `5.5 (RDS)`, `5.6 (SQS)`, `5.9 (EC2)` và `5.10 (CI/CD App)`?**
@@ -47,7 +46,7 @@ Tiến trình ứng dụng trên EC2 cần quyền `logs:CreateLogStream`, `logs
 1. Mở **Amazon CloudWatch → Logs → Log groups → Create log group**.
 2. Cấu hình:
   * *Log group name:* `/exammaker/dev/app` (khớp tham số SSM `/exammaker/dev/CloudWatch/LogGroupName`)
-  * *Retention setting:* `1 week (7 days)` (giữ dung lượng lưu trữ log dưới hạn mức 5 GB miễn phí)
+  * *Retention setting:* `1 week (7 days)` (giới hạn thời gian lưu; dung lượng vẫn phụ thuộc lưu lượng)
   * *Log class:* `Standard`
 
 ![Tạo CloudWatch Log Group /exammaker/dev/app với Retention 7 ngày]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/14.png" >}})
@@ -59,38 +58,49 @@ Trong `ExamMaker.Api/Program.cs` và `ExamMaker.Worker/Program.cs`, ứng dụng
 - **Tầng Worker (`exammaker-worker.service`):**
   - `AiJobConsumerService` phát dòng log nhịp đập định kỳ mỗi 60 giây: `"AI worker heartbeat."` (đồng thời role EC2 cũng được cấp `cloudwatch:PutMetricData` vào namespace `ExamMaker/Dev`).
   - `AiJobRecoveryService` ghi dòng log khi phát hiện và thu hồi job AI bị treo quá thời gian lease: `"Recovered AI jobs with expired leases: ..."`.
-- **Chuyển tiếp lên `/exammaker/dev/app`:** Đầu ra console của 2 dịch vụ systemd được xuất ra `/var/log/exammaker/api.log` & `/var/log/exammaker/worker.log` (qua cấu hình rsyslog/systemd `StandardOutput=append:`) để **CloudWatch Agent** trên EC2 đọc và đẩy liên tục lên Log Group `/exammaker/dev/app`:
+- **Chuyển log:** cần cấu hình tường minh theo các bước dưới đây.
 
-```json
+Hai unit mặc định gửi stdout/stderr vào journal, chưa tự tạo `/var/log/exammaker/*.log`. Trên host demo đã có hai service, cấu hình drop-in dưới đây trước khi nạp CloudWatch Agent. Đây là hướng dẫn triển khai, chưa phải log chứng minh đã chạy. Theo dõi dung lượng file và cấu hình rotate/reopen hoặc phương án chuyển journal sang file khi vận hành lâu dài.
+
+```bash
+sudo dnf install -y amazon-cloudwatch-agent
+sudo install -d -o exammaker -g exammaker -m 0750 /var/log/exammaker
+sudo install -d -m 0755 /etc/systemd/system/exammaker-api.service.d /etc/systemd/system/exammaker-worker.service.d
+sudo tee /etc/systemd/system/exammaker-api.service.d/logging.conf >/dev/null <<'UNIT'
+[Service]
+StandardOutput=append:/var/log/exammaker/api.log
+StandardError=append:/var/log/exammaker/api.log
+UNIT
+sudo tee /etc/systemd/system/exammaker-worker.service.d/logging.conf >/dev/null <<'UNIT'
+[Service]
+StandardOutput=append:/var/log/exammaker/worker.log
+StandardError=append:/var/log/exammaker/worker.log
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl restart exammaker-api exammaker-worker
+sudo tee /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json >/dev/null <<'JSON'
 {
   "logs": {
     "logs_collected": {
       "files": {
         "collect_list": [
-          {
-            "file_path": "/var/log/exammaker/*.log",
-            "log_group_name": "/exammaker/dev/app",
-            "log_stream_name": "{instance_id}/{file_name}",
-            "retention_in_days": 7
-          }
+          {"file_path":"/var/log/exammaker/api.log","log_group_name":"/exammaker/dev/app","log_stream_name":"{instance_id}/api"},
+          {"file_path":"/var/log/exammaker/worker.log","log_group_name":"/exammaker/dev/app","log_stream_name":"{instance_id}/worker"}
         ]
       }
     }
   }
 }
-```
-
-```bash
-# Cài đặt và nạp cấu hình CloudWatch Agent trên EC2 qua SSM Session Manager
-sudo dnf install -y amazon-cloudwatch-agent
+JSON
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
   -a fetch-config -m ec2 -s \
   -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+sudo tail -n 20 /var/log/exammaker/api.log /var/log/exammaker/worker.log
 ```
 
 #### Bước 3: Tạo 4 Metric Filters khớp mẫu Serilog vào Namespace `ExamMaker/Dev`
 
-Trong Log Group `/exammaker/dev/app`, cấu hình **4 Metric Filters** (hoặc chạy [`./infra/cloudwatch/setup-cloudwatch.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/cloudwatch/setup-cloudwatch.sh)) để trích xuất 4 chỉ số vận hành vào namespace `ExamMaker/Dev` (`Metric value = 1`, `Unit = Count`):
+Trong Log Group `/exammaker/dev/app`, cấu hình **4 Metric Filters** (hoặc chạy [`./infra/cloudwatch/setup-cloudwatch.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/cloudwatch/setup-cloudwatch.sh)) để trích xuất 4 chỉ số vận hành vào namespace `ExamMaker/Dev` (`Metric value = 1`, `Unit = Count`):
 
 | Tên Metric Filter | Filter Pattern (khớp Serilog Console & JSON) | Metric Đích (`ExamMaker/Dev`) | Ý nghĩa vận hành |
 | :--- | :--- | :--- | :--- |
@@ -113,7 +123,7 @@ Tất cả 10 cảnh báo đều dùng độ phân giải chuẩn (`Period = 300
 | :---: | :--- | :--- | :--- | :---: | :---: |
 | **1** | `exammaker-dev-sqs-dlq-depth` | `AWS/SQS` (`QueueName = exammaker-dev-ai-jobs-dlq`) | `ApproximateNumberOfMessagesVisible > 0` (1 kỳ 5 phút) | `Maximum` | `notBreaching` |
 | **2** | `exammaker-dev-api-5xx` | `ExamMaker/Dev` | `Api5xxCount >= 5` lỗi HTTP 5xx trong 5 phút | `Sum` | `notBreaching` |
-| **3** | `exammaker-dev-worker-heartbeat` | `ExamMaker/Dev` | `WorkerHeartbeat < 1` trong 5 phút | `Sum` | **`breaching`** *(hoặc `notBreaching` khi dừng đêm)* |
+| **3** | `exammaker-dev-worker-heartbeat` | `ExamMaker/Dev` | `WorkerHeartbeat < 1` trong 5 phút | `Sum` | **`breaching`** |
 | **4** | `exammaker-dev-sqs-oldest-msg` | `AWS/SQS` (`QueueName = exammaker-dev-ai-jobs`) | `ApproximateAgeOfOldestMessage > 600` giây (10 phút) | `Maximum` | `notBreaching` |
 | **5** | `exammaker-dev-worker-stuck-jobs` | `ExamMaker/Dev` | `StuckRunningJobs > 0` job bị treo quá lease | `Maximum` | `notBreaching` |
 | **6** | `exammaker-dev-worker-errors` | `ExamMaker/Dev` | `WorkerErrorCount >= 3` lỗi trong 5 phút | `Sum` | `notBreaching` |
@@ -132,7 +142,7 @@ Tất cả 10 cảnh báo đều dùng độ phân giải chuẩn (`Period = 300
      # Sau khi bật lại EC2 vào buổi sáng (07:00):
      aws cloudwatch enable-alarm-actions --region ap-southeast-1 --alarm-names exammaker-dev-worker-heartbeat
      ```
-  2. Hoặc truyền biến `HEARTBEAT_TREAT_MISSING=notBreaching ./infra/cloudwatch/setup-cloudwatch.sh` trong giai đoạn dev thường xuyên tắt máy.
+
 {{% /notice %}}
 
 ![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK]({{< relurl "images/bao-workshop/5-Workshop/5.6-CloudWatch-And-SNS/15.png" >}})
@@ -160,3 +170,5 @@ aws cloudwatch describe-alarms \
 **Tối ưu Vận hành & Chi phí Giám sát (Operational Excellence & Cost Control):**
 - Đặt **Retention = 7 ngày** cho Log Group `/exammaker/dev/app` và khóa cứng **10/10 Standard Alarms** (`Period = 300s`, `0` High-Resolution Alarm, `0` Composite Alarm) giúp tận dụng tối đa hạn mức miễn phí của AWS Free Tier, giữ chi phí CloudWatch nằm gọn trong khoản dự trù **\$1.50/tháng (\$3.00/2 tháng)** của `context.md`.
 {{% /notice %}}
+
+**Chính sách heartbeat được chọn:** giữ `TreatMissingData=breaching` theo code dự án. Khi dừng EC2 ban đêm, chấp nhận email khi alarm chuyển từ OK sang ALARM; không gửi lặp mỗi 5 phút nếu trạng thái không đổi. Nếu có lịch bảo trì, có thể tạm tắt alarm actions rồi bật lại khi khởi động, như lệnh bên trên. Không dùng `notBreaching` lâu dài vì sẽ che tình huống worker mất heartbeat ngoài kế hoạch. Ảnh “10/10 OK” là trạng thái tại thời điểm chụp; cần lưu alarm history và email nhận được cho lần kiểm thử hiện tại. Sau khi cấu hình log, kiểm tra file có dữ liệu mới, log stream nhận được và metric heartbeat xuất hiện.

@@ -1,6 +1,5 @@
 ---
 title : "IAM Roles, GitHub OIDC & S3 Artifact Buckets Setup"
-date : 2024-01-01
 weight : 4
 chapter : false
 pre : " <b> 5.4. </b> "
@@ -40,7 +39,7 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to create and verify all 
 
 1. **`aem-exammaker-ec2-role`** *(Trusted entity: `AWS Service: ec2.amazonaws.com`)*:
    - Attaches AWS managed policy **`AmazonSSMManagedInstanceCore`** for SSH-free administration via **SSM Session Manager & Run Command** (port 22 remains closed).
-   - Attaches a scoped inline Least-Privilege policy matching [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json):
+   - Attaches a scoped inline Least-Privilege policy matching [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json):
      - **SQS (`SqsJobQueue`):** grants `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, and `sqs:GetQueueAttributes` strictly on the main `exammaker-dev-ai-jobs` queue ARN (no purge/delete queue permissions and no direct DLQ access).
      - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** grants `bedrock:InvokeModel` strictly on the **2 approved inference profile ARNs** (`Claude Haiku 4.5` for dev and `Claude Sonnet 4.6` for demo), while the foundation-model statement enforces an **`ArnEquals` condition on `bedrock:InferenceProfileArn`** so the role cannot invoke unapproved or more expensive Claude models directly (`docs/context.md` §14).
      - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** scopes `cognito-idp:Admin*` and `ListUsers`/`ListGroups` strictly to the `exammaker-dev-users` User Pool ARN.
@@ -66,7 +65,7 @@ gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefi
 # Example output: repo:<owner>@<owner_id>/<repo>@<repo_id>
 ```
 
-Below is the exact Trust Policy template ([`infra/iam/github-actions-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-oidc-trust-policy.example.json) and [`github-actions-backend-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-oidc-trust-policy.example.json)) using **`StringEquals`** across all 4 claims (`aud`, `sub`, `workflow`, `ref`). For `aem-github-backend-deploy-role`, set `"token.actions.githubusercontent.com:workflow"` to `"Deploy backend"`:
+Below is the exact Trust Policy template ([`infra/iam/github-actions-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-oidc-trust-policy.example.json) and [`github-actions-backend-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-backend-oidc-trust-policy.example.json)) using **`StringEquals`** across all 4 claims (`aud`, `sub`, `workflow`, `ref`). For `aem-github-backend-deploy-role`, set `"token.actions.githubusercontent.com:workflow"` to `"Deploy backend"`:
 
 ```json
 {
@@ -94,7 +93,7 @@ Below is the exact Trust Policy template ([`infra/iam/github-actions-oidc-trust-
 
 #### B. Inline Permissions Policy Template for `aem-exammaker-ec2-role` (Enforcing `bedrock:InferenceProfileArn`)
 
-The [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json) template separates inference profile invocation from destination foundation model invocation, enforcing `ArnEquals` on `bedrock:InferenceProfileArn`:
+The [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json) template separates inference profile invocation from destination foundation model invocation, enforcing `ArnEquals` on `bedrock:InferenceProfileArn`:
 
 ```json
 {
@@ -205,6 +204,12 @@ The [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/n
       "Effect": "Allow",
       "Action": "s3:GetObject",
       "Resource": "${BACKEND_ARTIFACTS_OBJECT_ARN}"
+    },
+    {
+      "Sid": "ReadFrontendReleaseArtifacts",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "${FRONTEND_ARTIFACTS_BUCKET_ARN}/frontend/releases/*"
     }
   ]
 }
@@ -212,7 +217,7 @@ The [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/n
 
 #### C. Inline Permissions Policy Template for GitHub OIDC Deploy Roles
 
-The `aem-github-backend-deploy-role` policy ([`infra/iam/github-actions-backend-deploy-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-deploy-policy.example.json)) scopes S3 access to `backend/releases/*` and restricts `ssm:SendCommand` to the EC2 instance tagged `Name=aem-exammaker-ec2`:
+The `aem-github-backend-deploy-role` policy ([`infra/iam/github-actions-backend-deploy-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-backend-deploy-policy.example.json)) scopes S3 access to `backend/releases/*` and restricts `ssm:SendCommand` to the EC2 instance tagged `Name=aem-exammaker-ec2`:
 
 ```json
 {
@@ -397,3 +402,5 @@ aws s3api list-buckets --query 'Buckets[?contains(Name, `aem`) || contains(Name,
 - Both the EC2 runtime host and GitHub Actions pipelines rely exclusively on **short-lived IAM Instance Profile / OIDC tokens**, storing zero static AWS Access Keys on servers or in GitHub Secrets.
 - Enforcing `ArnEquals` on `bedrock:InferenceProfileArn` guarantees that the EC2 Worker can only invoke the 2 approved inference profiles budgeted within the \$200 ceiling.
 {{% /notice %}}
+
+**Frontend runtime permission:** replace `${FRONTEND_ARTIFACTS_BUCKET_ARN}` with the actual frontend bucket ARN. EC2 needs `s3:GetObject` on `frontend/releases/*` for the archive, checksum and script; backend-only access can cause frontend deployment to fail with `AccessDenied`. The trust policy above uses `StringEquals` and an immutable `sub`; retain the correct `workflow=Deploy frontend` or `Deploy backend` for each role instead of wildcard `StringLike`. Preserve the Bedrock `bedrock:InferenceProfileArn` condition.

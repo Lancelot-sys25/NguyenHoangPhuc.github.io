@@ -1,6 +1,5 @@
 ---
 title : "Amazon SQS & Dead-Letter Queue Setup"
-date : 2024-01-01
 weight : 6
 chapter : false
 pre : " <b> 5.6. </b> "
@@ -40,11 +39,11 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
 2. Configure optimal settings for the `.NET 10 Worker` calling Amazon Bedrock:
   * *Type:* `Standard`
   * *Name:* `exammaker-dev-ai-jobs`
-  * *Visibility timeout:* `300` Seconds (5 minutes) — safely exceeds the maximum Worker execution duration so SQS does not redeliver an in-progress job.
+  * *Visibility timeout:* `300` seconds initially; heartbeat renews DB lease and SQS visibility.
   * *Message retention period:* `4` Days (`345,600` seconds)
   * *Delivery delay:* `0` Seconds
   * *Maximum message size:* `256` KiB
-  * *Receive message wait time (Long Polling):* `20` Seconds — eliminates ~99% of empty polling requests, staying well within the 1M free requests/month tier.
+  * *Receive message wait time (Long Polling):* `20` seconds; reduces empty receives depending on actual traffic.
   * *Encryption:* `Amazon SQS key (SSE-SQS)` (**\$0**).
   * *Dead-letter queue (Redrive policy):* `Enabled` → attach `exammaker-dev-ai-jobs-dlq` with **Maximum receives = `3`**.
 3. Click **Create queue** and record the **Queue URL** for SSM Parameter Store configuration in Section 5.8.
@@ -75,6 +74,8 @@ aws sqs list-queues --queue-name-prefix exammaker-dev --region ap-southeast-1
 
 {{% notice tip %}}
 **Reliability & Cost Pillar Rationale:**
-- **Visibility timeout = 300s** safely exceeds Amazon Bedrock job duration (15–45s), preventing duplicate concurrent execution of the same AI job.
-- **Long Polling (`ReceiveMessageWaitTimeSeconds = 20`)** cuts empty polling requests by ~99%, keeping SQS inside the **1 million free requests/month (\$0)** tier.
+- Initial visibility is not an exactly-once guarantee. Worker claims, attempt fencing, DB leases and heartbeat renewal handle redelivery.
+- Long polling reduces empty requests; costs depend on traffic and account eligibility.
 {{% /notice %}}
+
+A permanent failure or exhausted business attempts can persist `Failed` and delete the message after the DB update succeeds. The DLQ receives messages that remain unprocessed/undeleted across redeliveries under redrive policy, not every job that fails three times. The Workshop console example selects **256 KiB (`262144` bytes)**; inspect the actual `MaximumMessageSize`, since the current setup script does not set that attribute. Console visibility is not the worker maximum duration.

@@ -1,6 +1,5 @@
 ---
 title : "Dọn dẹp tài nguyên"
-date : 2024-01-01
 weight : 14
 chapter : false
 pre : " <b> 5.14. </b> "
@@ -10,6 +9,10 @@ aliases:
 ---
 
 Tài liệu hướng dẫn quy trình giải phóng toàn bộ tài nguyên hạ tầng của dự án **AI Exam Maker** (đã khởi tạo từ **Mục 5.3 đến Mục 5.12**) tại region **`ap-southeast-1` (Singapore)** sau khi hoàn tất demo và đánh giá dự án, đảm bảo không phát sinh bất kỳ chi phí ngầm nào ngoài ý muốn.
+
+{{% notice warning %}}
+Chỉ dọn sau khi kết thúc demo và lưu dữ liệu, bản sao lưu, log cùng bằng chứng cần nộp. Bỏ final snapshot hoặc xóa snapshot chỉ áp dụng khi đã quyết định không cần giữ dữ liệu. Trước khi xóa OIDC provider, kiểm tra tất cả role/repository dùng chung; nếu còn bên sử dụng thì giữ provider và chỉ xóa role riêng của dự án.
+{{% /notice %}}
 
 {{% notice info %}}
 **Lưu ý về mặt vận hành (nếu chỉ tạm dừng qua đêm trước ngày demo):**

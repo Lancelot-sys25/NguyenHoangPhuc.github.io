@@ -1,6 +1,5 @@
 ---
 title : "Clean up"
-date : 2024-01-01
 weight : 14
 chapter : false
 pre : " <b> 5.14. </b> "
@@ -10,6 +9,10 @@ aliases:
 ---
 
 This guide covers the complete teardown procedure for all **AI Exam Maker** infrastructure resources (provisioned across **Sections 5.3 through 5.12**) in the **`ap-southeast-1` (Singapore)** region after completing the demo and project evaluation, ensuring zero unexpected background charges.
+
+{{% notice warning %}}
+Clean up after the demo and after retaining required data, backups, logs and submission evidence. Omit/delete snapshots only after deciding that their data need not be kept. Before deleting the OIDC provider, inspect every role/repository sharing it; retain the provider if any remain and delete only the project-specific roles.
+{{% /notice %}}
 
 {{% notice info %}}
 **Operational Note (if only pausing overnight before the demo day):**

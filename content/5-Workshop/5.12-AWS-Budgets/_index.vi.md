@@ -1,6 +1,5 @@
 ---
 title : "Kiểm soát Chi phí với AWS Budgets ($200/Quý)"
-date : 2024-01-01
 weight : 12
 chapter : false
 pre : " <b> 5.12. </b> "
@@ -71,5 +70,7 @@ aws budgets describe-budget \
 {{% notice tip %}}
 **Lưu ý FinOps — Tại sao bắt buộc chọn `Unblended costs`?**
 - Khi tài khoản có sẵn AWS Credit, nếu lọc theo chi phí đã trừ Credit (Net Amortized / After Credits), bảng Budgets sẽ luôn báo `\$0` cho đến khi cạn sạch Credit.
-- Chọn **`Unblended costs`** giúp đo lường trực tiếp chi phí gốc phát sinh theo thời gian thực, kích hoạt cảnh báo sớm ngay từ mốc **50% (\$100.00)** thực tế và **Forecasted 80% (\$160.00)** dự báo.
+- Chọn **`Unblended costs`** giúp đo lường trực tiếp chi phí gốc phát sinh theo dữ liệu Billing có độ trễ, kích hoạt cảnh báo sớm ngay từ mốc **50% (\$100.00)** thực tế và **Forecasted 80% (\$160.00)** dự báo.
 {{% /notice %}}
+
+**Phạm vi ngân sách:** credit 200 USD là khoản dành cho phát triển/demo, không tự được cấp lại khi recurring budget sang quý mới. Kiểm tra kỳ ngân sách bao phủ đúng thời gian thực hiện; hai tháng có thể đi qua hai quý. Đặt `CostTypes.IncludeCredit=false` và `IncludeRefund=false` như `infra/budgets/setup-budgets.sh`, không chỉ chọn nhãn `Unblended costs`. Billing và forecast có độ trễ; budget chỉ gửi cảnh báo, không tự dừng dịch vụ. API/worker vẫn cần quota và trần token.
