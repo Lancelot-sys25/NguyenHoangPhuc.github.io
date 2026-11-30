@@ -31,6 +31,12 @@ GitHub Actions builds releases, stores them in private S3 and triggers deploymen
 | [5.8. Cost Control with AWS Budgets ($200)](5.8-section/) | Set up the project budget and cost notifications. |
 | [5.9. IAM Roles & S3 Artifact Bucket Setup](5.9-section/) | Configure deployment roles and the private S3 release bucket. |
 | [5.10. Testing, Validation & Demo](5.10-section/) | Run infrastructure checks, test application flows and prepare the demo. |
+| [5.11. Foundation Network & Security Evidence](5.11-section/) | Verify the VPC, routing and security groups. |
+| [5.12. EC2, EBS, Elastic IP & SSM Runtime](5.12-section/) | Inspect EC2, storage, Elastic IP and Systems Manager. |
+| [5.13. Domain, S3 & Delivery Architecture](5.13-section/) | Review domain settings, S3 and the delivery architecture. |
+| [5.14. GitHub OIDC & CI/CD Evidence](5.14-section/) | Verify GitHub OIDC roles and CI/CD runs. |
+| [5.15. Cognito Authentication & Verification](5.15-section/) | Verify Cognito configuration and application authentication. |
+| [5.16. Clean Up](5.16-section/) | Remove project resources after the demo. |
 
 ## Expected outcome
 
@@ -41,3 +47,5 @@ A deployment that serves the frontend and API over HTTPS, processes AI jobs asyn
 Source: [AI Exam Maker repository](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md) and [AWS deployment runbook](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
 
 Sections 5.2–5.10 and their screenshots are reused with permission from [the workshop by Tran Gia Bao](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).
+
+Sections 5.11–5.16 and their screenshots are reused with permission from [the workshop by Huu Phuoc](https://huuphuoc-nh.github.io/fcj-workshop-template/).

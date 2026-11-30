@@ -31,6 +31,12 @@ GitHub Actions build release, lưu trên S3 private và triển khai qua Systems
 | [5.8. Kiểm soát Chi phí với AWS Budgets ($200)](5.8-section/) | Thiết lập ngân sách dự án và thông báo chi phí. |
 | [5.9. Thiết lập IAM Roles & S3 Artifact Bucket](5.9-section/) | Cấu hình quyền triển khai và bucket S3 private lưu release. |
 | [5.10. Kiểm thử, Đo lường & Demo](5.10-section/) | Kiểm tra hạ tầng, kiểm thử luồng ứng dụng và chuẩn bị demo. |
+| [5.11. Bằng chứng mạng và bảo mật nền tảng](5.11-section/) | Kiểm tra VPC, định tuyến và security group. |
+| [5.12. EC2, EBS, Elastic IP và SSM Runtime](5.12-section/) | Kiểm tra EC2, lưu trữ, Elastic IP và Systems Manager. |
+| [5.13. Domain, S3 và kiến trúc phân phối](5.13-section/) | Rà soát tên miền, S3 và kiến trúc phân phối. |
+| [5.14. GitHub OIDC và bằng chứng CI/CD](5.14-section/) | Kiểm tra quyền GitHub OIDC và các lần chạy CI/CD. |
+| [5.15. Xác thực và kiểm tra Cognito](5.15-section/) | Kiểm tra cấu hình Cognito và xác thực ứng dụng. |
+| [5.16. Dọn dẹp tài nguyên](5.16-section/) | Dọn dẹp tài nguyên dự án sau buổi demo. |
 
 ## Kết quả hướng tới
 
@@ -41,3 +47,5 @@ Môi trường phục vụ frontend và API qua HTTPS, xử lý job AI bất đ�
 Nguồn: [Repository AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker), [project context](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md) và [runbook triển khai AWS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md).
 
 Các mục 5.2–5.10 và hình ảnh được sử dụng lại với sự cho phép từ [Workshop của Trần Gia Bảo](https://trangiabao2005.github.io/AWS-Workshop/5-workshop/).
+
+Các mục 5.11–5.16 và hình ảnh được sử dụng lại với sự cho phép từ [Workshop của Hữu Phước](https://huuphuoc-nh.github.io/fcj-workshop-template/).
